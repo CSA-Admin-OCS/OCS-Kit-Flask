@@ -35,8 +35,8 @@ def test_star_override_means_every_feature():
     assert enabled == ALL and customized
 
 
-def test_vanilla_is_core_only():
-    assert resolve('vanilla', '') == ('vanilla', False, ['core'])
+def test_vanilla_includes_core_and_public_site():
+    assert resolve('vanilla', '') == ('vanilla', False, ['core', 'business-site'])
 
 
 def test_education_preset():

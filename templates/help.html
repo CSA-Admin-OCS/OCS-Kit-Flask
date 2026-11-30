@@ -295,6 +295,19 @@ curl -b jar -X POST {{ api_base }}/run/javascript -H 'Content-Type: application/
         {% endcall %}
     {% endcall %}
 
+    {% call section("business-site", "Public site and events", "business-site") %}
+        {% call qa("How do I publish an event?") %}
+        <p class="mb-0">Sign in as an admin on the Pages website and open <code>/admin/business-site/</code>.
+        Enter the event dates, check “Publish this event,” and optionally choose “Show from” to announce it later.
+        Add public HTTPS image links and descriptions for the recent-event gallery.</p>
+        {% endcall %}
+        {% call qa("What can visitors see?") %}
+        <p class="mb-0"><code>GET /api/business-site</code> returns the public site, current announcements, and photos
+        from the last 90 days. <code>GET</code> and <code>PUT /api/business-site/admin</code> require an admin account;
+        saves must include the revision read by the editor.</p>
+        {% endcall %}
+    {% endcall %}
+
     {% call section("study", "Assignments and study tracking", "assignments") %}
         {% call qa("How do I track what someone has studied?") %}
 <pre class="bg-dark text-light rounded p-3"><code>curl -X POST {{ api_base }}/api/study -H 'Content-Type: application/json' \

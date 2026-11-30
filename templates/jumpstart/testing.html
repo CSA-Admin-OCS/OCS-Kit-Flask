@@ -39,6 +39,7 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
 <table>
     <tr><th>File</th><th>Covers</th></tr>
     <tr><td><code class="file">tests/test_admin_pages.py</code></td><td>the server-rendered admin pages: who may open which, and the organization name in the navbar</td></tr>
+    <tr><td><code class="file">tests/test_business_site.py</code></td><td>admin access, scheduled events, and recent-event gallery expiry</td></tr>
     <tr><td><code class="file">tests/test_cors.py</code></td><td>origin rules, the headers, the CORS page and API, failing closed</td></tr>
     <tr><td><code class="file">tests/test_delete_user.py</code></td><td>deleting a user: the 409, no self-delete, bad bodies, foreign keys enforced</td></tr>
     <tr><td><code class="file">tests/test_edit_menu.py</code></td><td>the user table's Edit menu and what each viewer is offered</td></tr>

@@ -38,6 +38,8 @@ with app.app_context():
     permission_override.ensure_tables()
     cors_setting.ensure_tables()
     role_setting.ensure_tables()
+    from model.business_site import ensure_table as ensure_business_site_table
+    ensure_business_site_table()
     print(f"** Kit: {features.kit_name()} | features: {', '.join(features.enabled_features())}")
     # Startup hooks of enabled features (e.g. the jokes file for 'examples')
     features.run_hooks('startup')
