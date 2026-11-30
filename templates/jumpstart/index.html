@@ -6,31 +6,49 @@
 {% endblock %}
 
 {% block body %}
+{% set days = sprints|sum(attribute='days', start=[]) %}
 <div class="container-xl py-4 js-wrap">
     <div class="card mb-4">
         <div class="card-body p-4">
             <h1 class="display-6"><strong>OCS JumpStart</strong></h1>
-            <p class="lead mb-3">How the OCS-in-a-Kit backend works, from the first run to deployment, in {{ chapters|length }} chapters.</p>
-            <p class="mb-3">Each chapter opens with a <em>summary</em> box and then treats its subject under topic headings. A reader new to the system should begin at the first chapter; a reader with a specific need may go directly to the relevant chapter. Everything stated here is checked against the code by the tests, so it remains accurate as the code changes.</p>
-            <a class="btn btn-primary me-2" href="{{ url_for('jumpstart.chapter', chapter=chapters[0].slug) }}">Begin with the overview</a>
+            <p class="lead mb-3">How the OCS-in-a-Kit backend works, from the first run to deployment: {{ chapters|length }} chapters in {{ sprints|length }} sprints over {{ days|length }} days.</p>
+            <p class="mb-3">Each day has chapters to read, something to practise and a check that shows it is done. Mark a day done to move on; the marks are kept in this browser only. A reader with a specific need may go directly to any chapter.</p>
+            <p class="js-today mb-3" id="js-today" hidden></p>
+            <a class="btn btn-primary me-2" id="js-start" href="{{ url_for('jumpstart.chapter', chapter=chapters[0].slug) }}">Begin Day 1</a>
             <a class="btn btn-outline-secondary" href="{{ url_for('help_page') }}">Quick how-to guide (Q&amp;A)</a>
         </div>
     </div>
 
-    {% for group in groups %}
-    <h2 class="js-topic">{{ group }}</h2>
-    <div class="row g-3 mb-3">
-        {% for c in chapters if c.group == group %}
-        <div class="col-md-6 col-xl-4">
-            <a class="js-card" href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}">
-                <span class="js-card-title"><span class="js-num">{{ c.number }}</span> {{ c.title }}</span>
-                <span class="js-card-text">{{ c.summary }}</span>
-            </a>
+    {% for sprint in sprints %}
+    <section class="mb-4" aria-labelledby="sprint-{{ sprint.number }}">
+        <h2 class="js-topic" id="sprint-{{ sprint.number }}">Sprint {{ sprint.number }}: {{ sprint.name }}</h2>
+        <p class="mb-1"><strong>Goal.</strong> {{ sprint.goal }}</p>
+        <p class="mb-2"><strong>Sprint done when.</strong> {{ sprint.done }}</p>
+        <div class="progress js-progress mb-1" hidden><div class="progress-bar" role="progressbar" data-sprint="{{ sprint.number }}"></div></div>
+        <p class="js-count small mb-3" data-count="{{ sprint.number }}" hidden></p>
+        <div class="row g-3">
+            {% for day in sprint.days %}
+            <div class="col-lg-6">
+                <div class="js-day h-100" id="day-{{ day.day }}" data-day="{{ day.day }}" data-in-sprint="{{ sprint.number }}"
+                     data-href="{{ url_for('jumpstart.chapter', chapter=day.chapters[0].slug) }}" data-focus="{{ day.focus }}">
+                    <h3><span class="js-day-number">Day {{ day.day }}</span> {{ day.focus }}</h3>
+                    <p class="js-label">Read</p>
+                    <ul>
+                        {% for c in day.chapters %}<li><a href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}" title="{{ c.summary }}">{{ c.title }}</a></li>{% endfor %}
+                    </ul>
+                    <p class="js-label">Practise</p>
+                    <ul>{% for line in day.practice %}<li>{{ line }}</li>{% endfor %}</ul>
+                    <p class="js-label">Done when</p>
+                    <p>{{ day.done }}</p>
+                    <label class="js-check" hidden><input type="checkbox" class="form-check-input me-2" data-done="{{ day.day }}">Day {{ day.day }} done</label>
+                </div>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
-    </div>
+    </section>
     {% endfor %}
 </div>
+<script src="{{ url_for('static', filename='js/jumpstart.js') }}"></script>
 {% endblock %}
 
 {% block background %}

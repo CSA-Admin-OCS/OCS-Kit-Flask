@@ -1,23 +1,44 @@
 {
-  "groups": ["Start here", "How it works", "Build on it", "Reference", "Run it"],
+  "sprints": [
+    {"number": 1, "name": "Run it and understand it",
+     "goal": "The backend is running, and it is clear how a request is handled, who may make it and where the data lives.",
+     "done": "A disabled feature, a refused request and a missing sign-in can each be told apart and explained.",
+     "days": [
+       {"day": 1, "focus": "Get it running", "chapters": ["big-picture", "first-day"], "practice": ["On a new installation, run `python scripts/db_init.py` and then `python main.py`.", "Sign in as the admin and read the home page."], "done": "The backend runs and the admin can sign in."},
+       {"day": 2, "focus": "Follow a request", "chapters": ["request-life", "sign-in"], "practice": ["Call `GET /api/kit` without signing in.", "Sign in with `POST /api/authenticate`, then call `GET /api/id` with the cookie it returns."], "done": "The difference between a 401, a 403 and a 404 can be explained."},
+       {"day": 3, "focus": "Control access", "chapters": ["permissions", "roles"], "practice": ["On `/permissions/`, raise `GET /api/study` to the member level, call it signed out, then press Reset.", "On `/roles/`, add a role at L2, give it to a test account, give the account its old role back and delete the new role."], "done": "Both changes were seen to take effect and are reverted."},
+       {"day": 4, "focus": "Features and websites", "chapters": ["kits", "cors"], "practice": ["Run `python -m features --list`.", "Turn one feature off with `PUT /api/kit/admin/features`, call one of its requests, then turn it on again.", "On `/cors/`, add a website, then press Reset."], "done": "A disabled feature answered 404 and came back with its data."},
+       {"day": 5, "focus": "Data, and the sprint review", "chapters": ["data"], "practice": ["Run `python scripts/db_upgrade.py status`.", "Find the database and uploads under `instance/`.", "Call `GET /api/export/counts` as the admin."], "done": "It is clear what must be backed up and what an export leaves out."}
+     ]},
+    {"number": 2, "name": "Change it and ship it",
+     "goal": "One tested change made for the organization is running in a deployment.",
+     "done": "The tests pass, the container is healthy, and the backups are known to restore.",
+     "days": [
+       {"day": 6, "focus": "Configure it", "chapters": ["settings", "catalog-file", "permissions-file"], "practice": ["Copy `.env.example` to `.env` and set the organization name, the secret key, the passwords and the kit.", "Run `python -m features --check` and `python -m permissions --check`."], "done": "Both checks pass with the chosen settings."},
+       {"day": 7, "focus": "Connect to it", "chapters": ["api", "commands"], "practice": ["Write a short script that signs in with `POST /api/authenticate` and reads `GET /api/id`."], "done": "The script receives a 200 and its own account."},
+       {"day": 8, "focus": "Build a change", "chapters": ["extend"], "practice": ["Add one route, with its entry in `permissions.json`.", "Run `python -m permissions --check`."], "done": "The new route answers the callers it should and refuses the others."},
+       {"day": 9, "focus": "Prove it works", "chapters": ["testing"], "practice": ["Install the test runner with `pip install pytest`.", "Add a test for the new route and run `python -m pytest tests`.", "If a model changed, write its migration with `python scripts/db_upgrade.py new \"what changed\"`."], "done": "The tests pass, including the new one."},
+       {"day": 10, "focus": "Ship it, and the sprint review", "chapters": ["deploy", "troubleshooting"], "practice": ["Read `/changelog/`.", "Start the containers with `docker compose up -d --build`.", "Work through the production checklist and rehearse restoring a backup."], "done": "The deployment is healthy and a restore has been rehearsed."}
+     ]}
+  ],
   "chapters": [
-    {"slug": "big-picture", "group": "Start here", "title": "Overview", "summary": "The parts of the system, the words used for them, and where every piece of state lives."},
-    {"slug": "first-day", "group": "Start here", "title": "Getting started", "summary": "Running the backend, signing in, inspecting it, making three safe changes and running the tests."},
-    {"slug": "request-life", "group": "How it works", "title": "The life of a request", "summary": "What happens, in order, between a browser sending a request and getting an answer."},
-    {"slug": "sign-in", "group": "How it works", "title": "Accounts and authentication", "summary": "Sessions, tokens, cookies, passwords, sign-up and resets: how a caller becomes identified."},
-    {"slug": "permissions", "group": "How it works", "title": "Authorization", "summary": "The permission levels, the file and the page that decide whether a request is allowed, and what happens when they cannot."},
-    {"slug": "roles", "group": "How it works", "title": "Roles and tiers", "summary": "How an account's role becomes a tier from L1 to L4, and how that tier reaches every check in the code."},
-    {"slug": "kits", "group": "How it works", "title": "Kits and features", "summary": "How the backend decides which features are on, how admins change that without a restart, and what a disabled feature does."},
-    {"slug": "cors", "group": "How it works", "title": "Browsers and CORS", "summary": "Why a browser refuses a call, how the allowed websites are decided, and what is sent back."},
-    {"slug": "data", "group": "How it works", "title": "Data and storage", "summary": "The database, every table, the files, what survives a rebuild and what a backup does and does not carry."},
-    {"slug": "extend", "group": "Build on it", "title": "Adding a feature", "summary": "Every place that changes when a feature is added: code, catalog, permissions, documentation and tests."},
-    {"slug": "permissions-file", "group": "Reference", "title": "permissions.json", "summary": "The format of the permission file: every list, every rule, every error."},
-    {"slug": "catalog-file", "group": "Reference", "title": "catalog.json", "summary": "The format of the kit catalog: features, kits, roles and what each key does."},
-    {"slug": "settings", "group": "Reference", "title": "Configuration settings", "summary": "Each environment variable: what it is, its default, and what reads it."},
-    {"slug": "api", "group": "Reference", "title": "The API", "summary": "Conventions every endpoint follows, the shape of errors, and a live map of what each feature serves."},
-    {"slug": "commands", "group": "Reference", "title": "Command-line tools", "summary": "Every command and script: what it does, what it changes, and when to use it."},
-    {"slug": "deploy", "group": "Run it", "title": "Deploying", "summary": "Docker, workers, nginx, the production checklist, and what running several workers changes."},
-    {"slug": "testing", "group": "Run it", "title": "Testing and documentation accuracy", "summary": "How the tests are set up, what they cover, and how this guide is checked against the code."},
-    {"slug": "troubleshooting", "group": "Run it", "title": "Troubleshooting", "summary": "Symptoms, the meaning of each, and the corrective action."}
+    {"slug": "big-picture", "title": "Overview", "summary": "The parts of the system, the words used for them, and where every piece of state lives."},
+    {"slug": "first-day", "title": "Getting started", "summary": "Running the backend, signing in, inspecting it, making three safe changes and running the tests."},
+    {"slug": "request-life", "title": "The life of a request", "summary": "What happens, in order, between a browser sending a request and getting an answer."},
+    {"slug": "sign-in", "title": "Accounts and authentication", "summary": "Sessions, tokens, cookies, passwords, sign-up and resets: how a caller becomes identified."},
+    {"slug": "permissions", "title": "Authorization", "summary": "The permission levels, the file and the page that decide whether a request is allowed, and what happens when they cannot."},
+    {"slug": "roles", "title": "Roles and tiers", "summary": "How an account's role becomes a tier from L1 to L4, and how that tier reaches every check in the code."},
+    {"slug": "kits", "title": "Kits and features", "summary": "How the backend decides which features are on, how admins change that without a restart, and what a disabled feature does."},
+    {"slug": "cors", "title": "Browsers and CORS", "summary": "Why a browser refuses a call, how the allowed websites are decided, and what is sent back."},
+    {"slug": "data", "title": "Data and storage", "summary": "The database, every table, the files, what survives a rebuild and what a backup does and does not carry."},
+    {"slug": "settings", "title": "Configuration settings", "summary": "Each environment variable: what it is, its default, and what reads it."},
+    {"slug": "catalog-file", "title": "catalog.json", "summary": "The format of the kit catalog: features, kits, roles and what each key does."},
+    {"slug": "permissions-file", "title": "permissions.json", "summary": "The format of the permission file: every list, every rule, every error."},
+    {"slug": "api", "title": "The API", "summary": "Conventions every endpoint follows, the shape of errors, and a live map of what each feature serves."},
+    {"slug": "commands", "title": "Command-line tools", "summary": "Every command and script: what it does, what it changes, and when to use it."},
+    {"slug": "extend", "title": "Adding a feature", "summary": "Every place that changes when a feature is added: code, catalog, permissions, documentation and tests."},
+    {"slug": "testing", "title": "Testing and documentation accuracy", "summary": "How the tests are set up, what they cover, and how this guide is checked against the code."},
+    {"slug": "deploy", "title": "Deploying", "summary": "Docker, workers, nginx, the production checklist, and what running several workers changes."},
+    {"slug": "troubleshooting", "title": "Troubleshooting", "summary": "Symptoms, the meaning of each, and the corrective action."}
   ]
 }

@@ -10,23 +10,36 @@
     <div class="row g-4">
         <nav class="col-lg-3 js-side" aria-label="OCS JumpStart chapters">
             <a class="js-brand" href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a>
-            {% for group in groups %}
-            <p class="js-group">{{ group }}</p>
+            {% for sprint in sprints %}
+            <p class="js-group">Sprint {{ sprint.number }}: {{ sprint.name }}</p>
+            {% for day in sprint.days %}
+            <p class="js-side-day">Day {{ day.day }} <span class="js-tick" data-tick="{{ day.day }}" hidden>&#10003; done</span></p>
             <ul class="list-unstyled">
-                {% for c in chapters if c.group == group %}
+                {% for c in day.chapters %}
                 <li><a href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}"{% if current and current.slug == c.slug %} class="active" aria-current="page"{% endif %}>
                     <span class="js-num">{{ c.number }}</span> {{ c.title }}</a></li>
                 {% endfor %}
             </ul>
             {% endfor %}
+            {% endfor %}
         </nav>
 
         <main class="col-lg-9 js-main">
-            <p class="js-crumbs"><a href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a> / {{ current.group }}</p>
+            <p class="js-crumbs"><a href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a> / Sprint {{ current.plan.sprint }} / Day {{ current.plan.day }}</p>
             <h1><span class="js-num js-num-big">{{ current.number }}</span> {{ current.title }}</h1>
             <p class="js-lead">{{ current.summary }}</p>
 
             {% block content %}{% endblock %}
+
+            {% set day = current.plan %}
+            {% if current.slug == day.chapters[-1].slug %}
+            <aside class="js-day js-day-end" aria-label="Day {{ day.day }} practice">
+                <h3><span class="js-day-number">Day {{ day.day }}</span> Practise</h3>
+                <ul>{% for line in day.practice %}<li>{{ line }}</li>{% endfor %}</ul>
+                <p><strong>Done when.</strong> {{ day.done }}</p>
+                <label class="js-check" hidden><input type="checkbox" class="form-check-input me-2" data-done="{{ day.day }}">Day {{ day.day }} done</label>
+            </aside>
+            {% endif %}
 
             <div class="js-pager">
                 {% if previous %}<a class="btn btn-outline-secondary" href="{{ url_for('jumpstart.chapter', chapter=previous.slug) }}">&larr; {{ previous.title }}</a>{% else %}<span></span>{% endif %}
@@ -35,7 +48,7 @@
         </main>
     </div>
 </div>
-
+<script src="{{ url_for('static', filename='js/jumpstart.js') }}"></script>
 {% endblock %}
 
 {% block background %}

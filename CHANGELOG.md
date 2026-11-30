@@ -22,6 +22,7 @@ A new release no longer means rebuilding the database and losing your settings.
 
 - Database migrations, and `scripts/db_upgrade.py` to apply them without losing data. A backup is taken first when tables change. See [Upgrading](README.md#upgrading).
 - This changelog, also shown on your site at `/changelog/`.
+- OCS JumpStart is planned as two sprints over ten days, with daily practice and progress tracking.
 
 ### Changed
 

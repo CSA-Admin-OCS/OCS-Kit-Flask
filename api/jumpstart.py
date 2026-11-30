@@ -1,19 +1,22 @@
 """OCS JumpStart: a guide to how the system works, from the first run to deployment.
 
-GET /jumpstart/            the contents: every chapter with a line about it
+GET /jumpstart/            the plan: two sprints of five days, each with chapters to read and something to practise
 GET /jumpstart/<chapter>/  one chapter: a summary box, then the subject under topic headings
 
 It is open to anyone, like the Q&A guide (/help/): it teaches how the system works and holds no secrets. The chapters
 are templates in templates/jumpstart/, listed in order in templates/jumpstart/chapters.json (each chapter's slug is the
-name of its template). Some chapters show live facts about this backend (which features exist and are on, how many
+name of its template), which also holds the plan: every chapter is read on exactly one day. Which days are done is kept
+in the reader's own browser (static/js/jumpstart.js). Some chapters show live facts about this backend (which features exist and are on, how many
 requests each serves, how the permission levels split them), so the tables cannot go stale. tests/test_jumpstart.py
 checks that every file, route, setting and command the chapters name really exists.
 """
 import json
 import os
+import re
 from collections import Counter
 
 from flask import Blueprint, abort, render_template
+from markupsafe import Markup, escape
 
 import features
 import permissions
@@ -25,11 +28,26 @@ jumpstart = Blueprint('jumpstart', __name__)
 _FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'templates', 'jumpstart')
 
 
+def _with_code(text):
+    """A line of the plan, with `commands` and `addresses` set as code."""
+    return Markup(re.sub(r'`([^`]+)`', r'<code>\1</code>', str(escape(text))))
+
+
 def _registry():
+    """(sprints, chapters). A chapter knows its number, and the sprint and day of the plan that reads it; a day
+    knows its chapters. chapters.json lists the chapters in the order the plan reads them."""
     with open(os.path.join(_FOLDER, 'chapters.json'), encoding='utf-8') as fh:
         data = json.load(fh)
     chapters = [{**chapter, 'number': number} for number, chapter in enumerate(data['chapters'], start=1)]
-    return data['groups'], chapters
+    by_slug = {chapter['slug']: chapter for chapter in chapters}
+    for sprint in data['sprints']:
+        for day in sprint['days']:
+            day['sprint'] = sprint['number']
+            day['practice'] = [_with_code(line) for line in day['practice']]
+            day['chapters'] = [by_slug[slug] for slug in day['chapters']]
+            for chapter in day['chapters']:
+                chapter['plan'] = day
+    return data['sprints'], chapters
 
 
 def _facts():
@@ -69,9 +87,9 @@ def _facts():
 
 
 def _render(template, chapter=None):
-    groups, chapters = _registry()
+    sprints, chapters = _registry()
     index = next((i for i, c in enumerate(chapters) if chapter and c['slug'] == chapter), None)
-    return render_template(template, groups=groups, chapters=chapters, facts=_facts(),
+    return render_template(template, sprints=sprints, chapters=chapters, facts=_facts(),
                            chapters_by_slug={c['slug']: c for c in chapters},
                            current=chapters[index] if index is not None else None,
                            previous=chapters[index - 1] if index else None,

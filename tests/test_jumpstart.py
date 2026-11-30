@@ -47,7 +47,8 @@ def _page(app, url, uid=None):
 def test_the_contents_and_the_templates_agree():
     data = _registry()
     assert len(SLUGS) == len(set(SLUGS)), 'a chapter is listed twice'
-    assert {c['group'] for c in data['chapters']} <= set(data['groups'])
+    read = [slug for sprint in data['sprints'] for day in sprint['days'] for slug in day['chapters']]
+    assert read == SLUGS, 'every chapter is read on exactly one day, in the order the chapters are listed'
     for slug in SLUGS:
         assert os.path.exists(os.path.join(FOLDER, f'{slug}.html')), f'chapter {slug} has no template'
     on_disk = {name for name in os.listdir(FOLDER) if name.endswith('.html')} - NOT_CHAPTERS
@@ -121,23 +122,79 @@ def test_every_request_a_chapter_names_is_one_the_app_serves(app):
     assert wrong == []
 
 
-def test_every_command_a_chapter_names_is_real():
+def _is_a_command(command):
     allowed_starts = ('python main.py', 'gunicorn main:app', 'docker compose', 'pip install', 'python -m pytest')
-    wrong = []
-    for slug, source in _all_sources().items():
-        for command in _marked(source, 'cmd'):
-            script = re.match(r'python (scripts/\S+\.py)', command)
-            module = re.match(r'python -m (features|permissions)((?: --[a-z]+)*)$', command)
-            if script:
-                ok = os.path.exists(os.path.join(ROOT, script.group(1)))
-            elif module:
-                flags = set(module.group(2).split())
-                ok = flags <= ({'--list', '--check'} if module.group(1) == 'features' else {'--check'})
-            else:
-                ok = command.startswith(allowed_starts)
-            if not ok:
-                wrong.append(f'{slug}: {command}')
+    script = re.match(r'python (scripts/\S+\.py)', command)
+    module = re.match(r'python -m (features|permissions)((?: --[a-z]+)*)$', command)
+    if script:
+        return os.path.exists(os.path.join(ROOT, script.group(1)))
+    if module:
+        flags = set(module.group(2).split())
+        return flags <= ({'--list', '--check'} if module.group(1) == 'features' else {'--check'})
+    return command.startswith(allowed_starts)
+
+
+def test_every_command_a_chapter_names_is_real():
+    wrong = [f'{slug}: {command}' for slug, source in _all_sources().items()
+             for command in _marked(source, 'cmd') if not _is_a_command(command)]
     assert wrong == []
+
+
+# --- the plan: sprints and days -----------------------------------------------------------------------------------
+
+def _days():
+    return [day for sprint in _registry()['sprints'] for day in sprint['days']]
+
+
+def test_the_days_run_in_order_across_the_sprints():
+    assert [sprint['number'] for sprint in _registry()['sprints']] == list(range(1, len(_registry()['sprints']) + 1))
+    assert [day['day'] for day in _days()] == list(range(1, len(_days()) + 1))
+    assert all(day['chapters'] and day['practice'] and day['done'] and day['focus'] for day in _days())
+    assert all(sprint['goal'] and sprint['done'] for sprint in _registry()['sprints'])
+
+
+def test_everything_the_plan_says_to_type_or_open_is_real(app):
+    served = _served(app)
+    pages = {rule.rule for rule in app.url_map.iter_rules()}
+    wrong = []
+    for day in _days():
+        for text in re.findall(r'`([^`]+)`', ' '.join(day['practice'])):
+            if re.match(r'(GET|POST|PUT|DELETE) /', text):
+                ok = text in served
+            elif text.startswith('/'):
+                ok = text in pages
+            elif text.startswith(('python ', 'pip ', 'docker ')):
+                ok = _is_a_command(text)
+            elif text.endswith('/'):
+                ok = os.path.isdir(os.path.join(ROOT, text))
+            else:
+                ok = os.path.exists(os.path.join(ROOT, text))
+            if not ok:
+                wrong.append(f"day {day['day']}: {text}")
+    assert wrong == []
+
+
+def test_the_contents_page_shows_every_day_with_its_chapters_and_practice(app):
+    page = _page(app, '/jumpstart/')
+    for day in _days():
+        card = page.split(f'id="day-{day["day"]}"')[1].split(f'data-done="{day["day"]}"')[0]
+        assert all(f'/jumpstart/{slug}/' in card for slug in day['chapters']), f"day {day['day']} lacks a chapter"
+        assert html.escape(day['done']) in card or day['done'] in card
+    assert 'js/jumpstart.js' in page and '`' not in page.split('js-wrap')[1].split('<script')[0]
+
+
+def test_a_chapter_says_its_sprint_and_day_and_the_days_last_one_has_the_practice(app):
+    for day in _days():
+        for slug in day['chapters']:
+            page = _page(app, f'/jumpstart/{slug}/')
+            sprint = next(s['number'] for s in _registry()['sprints'] if day in s['days'])
+            assert f'Sprint {sprint} / Day {day["day"]}</p>' in page
+            assert (f'aria-label="Day {day["day"]} practice"' in page) == (slug == day['chapters'][-1])
+
+
+def test_progress_is_kept_in_the_readers_browser_and_survives_blocked_storage():
+    script = open(os.path.join(ROOT, 'static', 'js', 'jumpstart.js'), encoding='utf-8').read()
+    assert 'localStorage' in script and script.count('try {') >= 2 and 'fetch(' not in script
 
 
 def _settings_the_system_knows():
