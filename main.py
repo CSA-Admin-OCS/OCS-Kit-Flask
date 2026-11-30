@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 # import "objects" from "this" project
 from __init__ import app, db, login_manager  # Key Flask objects 
 import features  # kit feature registry; kits/catalog.json says what belongs to each feature
+import db_schema  # the database's recorded version (scripts/db_upgrade.py upgrades it)
 import roles  # role names and per-kit labels from kits/catalog.json
 import permissions  # who may make each request, from permissions.json
 from api.authorize import admin_page_required, staff_page_required
@@ -41,6 +42,14 @@ with app.app_context():
     print(f"** Kit: {features.kit_name()} | features: {', '.join(features.enabled_features())}")
     # Startup hooks of enabled features (e.g. the jokes file for 'examples')
     features.run_hooks('startup')
+    # A database from an older release still starts, but say so: Docker upgrades it before this, a local run does not
+    if not app.config.get('SKIP_DATABASE_VERSION_CHECK'):   # set by scripts that upgrade or rebuild it
+        try:
+            behind = db_schema.warning(db.engine)
+            if behind:
+                app.logger.warning(behind)
+        except Exception as e:   # an unreachable database is reported where it is used; it must not stop the start
+            app.logger.warning(f'Could not check the database version: {type(e).__name__}')
 
 # Tell Flask-Login the view function name of your login route
 login_manager.login_view = "login"
