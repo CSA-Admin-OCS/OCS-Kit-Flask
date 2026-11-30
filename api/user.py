@@ -11,7 +11,34 @@ from __init__ import app, db
 from api.authorize import token_required
 from model.user import User, delete_account, meets_password_rule, pick_organization, WeakPasswordError
 from model.github import GitHubUser
+import features
 import os
+import re
+
+
+# A user ID that does not have to be a GitHub account still has to be a plain handle: it appears in URLs and pages.
+PLAIN_UID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{1,38}$')
+
+
+def github_uid_required():
+    """Whether a user ID must be a real GitHub account (SIGNUP_GITHUB_CHECK in .env). auto, the default: yes on every
+    kit except Business, whose members sign up with any user ID; true / false: always / never."""
+    setting = current_app.config.get('SIGNUP_GITHUB_CHECK') or 'auto'
+    if setting in ('true', '1', 'yes', 'on'):
+        return True
+    if setting in ('false', '0', 'no', 'off'):
+        return False
+    return features.kit_name() != 'business'
+
+
+def check_uid(uid):
+    """None when uid may be used as a user ID, else (message, status) to answer with."""
+    if github_uid_required():
+        _, status = GitHubUser().get(uid)
+        return None if status == 200 else (f'User ID {uid} not a valid GitHub account', 404)
+    if not PLAIN_UID.match(uid):
+        return ('User ID must be 2 to 39 letters, digits, dots, dashes or underscores, starting with a letter or digit', 400)
+    return None
 
 user_api = Blueprint('user_api', __name__,
                    url_prefix='/api')
@@ -184,10 +211,10 @@ class UserAPI:
                 if domain not in allowed_domains:
                     return {'message': f'Email must use one of: {", ".join(allowed_domains)}'}, 400
 
-            # check if uid is a GitHub account
-            _, status = GitHubUser().get(uid)
-            if status != 200:
-                return {'message': f'User ID {uid} not a valid GitHub account' }, 404
+            # check the user ID: a GitHub account, or on the Business kit any plain handle (SIGNUP_GITHUB_CHECK)
+            problem = check_uid(uid)
+            if problem:
+                return {'message': problem[0]}, problem[1]
             
             ''' User object creation '''
             #1: Setup minimal User object using __init__ method
@@ -339,11 +366,11 @@ class UserAPI:
                 # Non-admin can only update themselves
                 user = current_user
                 
-            # Accounts are desired to be GitHub accounts, change must be validated 
+            # A new user ID is checked like a sign-up's: a GitHub account, or on Business any plain handle
             if body.get('uid') and body.get('uid') != user._uid:
-                _, status = GitHubUser().get(body.get('uid'))
-                if status != 200:
-                    return {'message': f'User ID {body.get("uid")} not a valid GitHub account' }, 404
+                problem = check_uid(body.get('uid'))
+                if problem:
+                    return {'message': problem[0]}, problem[1]
             
             # Update the User object to the database using custom update method
             user.update(body)

@@ -76,6 +76,9 @@ turning a feature off and on. Seed functions never create accounts. Functions th
     <tr><td><code class="route">DELETE /api/kit/admin/features/&lt;feature_id&gt;</code></td><td>clears one override, so the kit decides again</td></tr>
     <tr><td><code class="route">PUT /api/kit/admin/kit</code></td><td><code>{"kit": "business"}</code> applies a preset and clears all overrides</td></tr>
     <tr><td><code class="route">DELETE /api/kit/admin/kit</code></td><td>forgets the stored kit and overrides, going back to <code>KIT</code> and <code>FEATURES</code></td></tr>
+    <tr><td><code class="route">GET /api/kit/brand</code></td><td>public: the site's brand (<code>name</code>, <code>tagline</code>, <code>hero_text</code>, <code>logo_url</code>, <code>hero_image_url</code>), <code>''</code> where not set; the Business site shows it</td></tr>
+    <tr><td><code class="route">PUT /api/kit/admin/brand</code></td><td>sets any of those fields (<code>''</code> clears one); unknown fields, non-text, too long, or an address that is not <code>https://</code> or a site path are 400</td></tr>
+    <tr><td><code class="route">DELETE /api/kit/admin/brand</code></td><td>back to unbranded</td></tr>
 </table>
 <p>All are admin-only. A kit switch never touches accounts or data: stored roles, uids and logins stay as they are, and only labels and the role of <i>new</i> sign-ups follow the new kit. Every change is logged in <code>feature_audit</code> with who made it.</p>
 {% endcall %}

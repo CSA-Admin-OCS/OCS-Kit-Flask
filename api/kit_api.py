@@ -6,6 +6,10 @@ PUT    /api/kit/admin/features          admin: {"features": {"<id>": true|false}
 DELETE /api/kit/admin/features/<id>     admin: clears an override (the kit decides again)
 PUT    /api/kit/admin/kit               admin: {"kit": "<id>"} applies a preset, clears all overrides
 DELETE /api/kit/admin/kit               admin: forgets the stored kit and overrides (back to env)
+GET    /api/kit/brand                   public: the site's brand (name, tagline, hero_text, logo_url,
+                                        hero_image_url), '' where not set (model/brand_setting.py)
+PUT    /api/kit/admin/brand             admin: sets any of those fields ('' clears one); returns the brand
+DELETE /api/kit/admin/brand             admin: back to unbranded; returns the empty brand
 
 A kit switch never changes accounts or data: only labels and which features answer.
 Only the admin role may change features (catalog 'feature_management'); staff and members
@@ -19,7 +23,7 @@ import features
 import roles
 from __init__ import db
 from api.authorize import token_required
-from model import feature_override
+from model import brand_setting, feature_override
 
 kit_api = Blueprint('kit_api', __name__, url_prefix='/api')
 
@@ -91,3 +95,25 @@ def put_kit():
 def delete_kit():
     feature_override.forget_kit(g.current_user.uid)
     return jsonify(_admin_payload())
+
+
+# --- the site's brand (the Business site's name, logo and welcome text) -----------------------
+
+@kit_api.route('/kit/brand', methods=['GET'])
+def get_brand():
+    return jsonify(brand_setting.read_brand())
+
+
+@kit_api.route('/kit/admin/brand', methods=['PUT'])
+@token_required(roles.admin_role())
+def put_brand():
+    changes, problem = brand_setting.validate(request.get_json(silent=True))
+    if problem:
+        return jsonify({'message': problem}), 400
+    return jsonify(brand_setting.save_brand(changes, g.current_user.uid))
+
+
+@kit_api.route('/kit/admin/brand', methods=['DELETE'])
+@token_required(roles.admin_role())
+def delete_brand():
+    return jsonify(brand_setting.clear_brand())

@@ -50,7 +50,7 @@ def pytest_sessionfinish(session, exitstatus):
 
 @pytest.fixture(autouse=True)
 def _no_overrides(request):
-    """Every test starts and ends without admin overrides (features and permissions) or a stored kit."""
+    """Every test starts and ends without admin overrides (features and permissions), a stored kit or a brand."""
     if 'app' not in request.fixturenames:
         yield
         return
@@ -58,6 +58,7 @@ def _no_overrides(request):
     from model.feature_override import FeatureOverride, KitSetting
     from model.cors_setting import CorsAudit, CorsSetting
     from model.role_setting import RoleAudit, RoleSetting
+    from model.brand_setting import BrandSetting
     from model.permission_override import PermissionAudit, PermissionOverride
     from __init__ import db
 
@@ -71,6 +72,7 @@ def _no_overrides(request):
             CorsAudit.query.delete()
             RoleSetting.query.delete()
             RoleAudit.query.delete()
+            BrandSetting.query.delete()
             db.session.commit()
     clear()
     yield

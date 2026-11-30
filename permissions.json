@@ -25,7 +25,8 @@
     "GET /login",
     "POST /login",
     "GET /logout",
-    "GET /uploads/<path:filename>"
+    "GET /uploads/<path:filename>",
+    "GET /api/kit/brand"
   ],
   "member": [
     "POST /api/ainpc/greeting",
@@ -215,7 +216,9 @@
     "GET /roles/",
     "PUT /update_user/<string:uid>",
     "DELETE /users/delete/<int:user_id>",
-    "POST /users/reset_password/<int:user_id>"
+    "POST /users/reset_password/<int:user_id>",
+    "PUT /api/kit/admin/brand",
+    "DELETE /api/kit/admin/brand"
   ],
   "unreviewed": [
     "GET /api/study",

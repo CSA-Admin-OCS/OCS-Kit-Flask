@@ -24,7 +24,7 @@ import os
 # Effective features = a kit applied by an admin (PUT /api/kit/admin/kit), else KIT and FEATURES,
 # then admin overrides (PUT /api/kit/admin/features). Both are read per request, so no restart
 # is needed.
-from model import cors_setting, feature_override, permission_override, role_setting
+from model import brand_setting, cors_setting, feature_override, permission_override, role_setting
 features.set_kit_provider(feature_override.read_stored_kit)
 features.set_override_provider(feature_override.read_overrides)
 
@@ -38,6 +38,7 @@ with app.app_context():
     permission_override.ensure_tables()
     cors_setting.ensure_tables()
     role_setting.ensure_tables()
+    brand_setting.ensure_tables()
     print(f"** Kit: {features.kit_name()} | features: {', '.join(features.enabled_features())}")
     # Startup hooks of enabled features (e.g. the jokes file for 'examples')
     features.run_hooks('startup')
