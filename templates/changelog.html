@@ -31,7 +31,8 @@
     <h1 class="page-text">Changelog</h1>
     <div class="page-text mb-3">{{ introduction }}</div>
     <nav class="cl-jump mb-4" aria-label="Releases">
-        {% for s in sections if s.date %}<a class="btn btn-sm btn-outline-secondary" href="#{{ s.id }}">{{ s.date }}</a>{% endfor %}
+        {# one button a day, to its first entry #}
+        {% for date, entries in sections|selectattr("date")|groupby("date")|reverse %}<a class="btn btn-sm btn-outline-secondary" href="#{{ entries[0].id }}">{{ date }}</a>{% endfor %}
     </nav>
 
     {% for s in sections %}

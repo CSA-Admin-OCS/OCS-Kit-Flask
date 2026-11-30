@@ -10,6 +10,7 @@ Back up `./instance` and your MySQL database, then:
 - Run `python scripts/db_upgrade.py` if you do not use Docker. Docker does it at start.
 - Add any routes of your own to [`permissions.json`](permissions.json).
 - Check anything that calls the API against the entries marked **Breaking** below.
+
 [Compare v0.2.0 with the latest code](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...main)
 
 ## Unreleased · 2026-11-30 · Public events for Vanilla and Business
