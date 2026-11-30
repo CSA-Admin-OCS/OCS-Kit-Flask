@@ -241,13 +241,26 @@ def test_a_new_migration_holds_the_difference_from_the_models(app, migrations):
 
 # --- the commands and where they run -------------------------------------------------------------------------------
 
-def test_db_init_records_the_version_and_the_command_reports_it(tmp_path):
-    env = dict(os.environ, SQLALCHEMY_DATABASE_URI=f"sqlite:///{tmp_path / 'new.db'}",
-               ALLOW_NO_BACKUP='true')      # a database named by URI cannot be backed up by db_init
-    def script(*arguments):
+def _scripts(tmp_path):
+    """Run a script on a new database named by URI, which db_init has no way to back up."""
+    env = dict(os.environ, SQLALCHEMY_DATABASE_URI=f"sqlite:///{tmp_path / 'new.db'}", FORCE_YES='true')
+    env.pop('ALLOW_NO_BACKUP', None)
+    def script(*arguments, expect=0):
         done = subprocess.run([sys.executable, *arguments], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
-        assert done.returncode == 0, done.stdout + done.stderr
+        assert done.returncode == expect, done.stdout + done.stderr
         return done.stdout + done.stderr
+    return script
+
+
+def test_db_init_needs_a_backup_only_when_there_is_data_to_lose(tmp_path):
+    script = _scripts(tmp_path)
+    script('scripts/db_init.py')                    # empty: nothing to back up
+    refused = script('scripts/db_init.py', expect=1)
+    assert 'Refusing to drop the database without a rollback point' in refused
+
+
+def test_db_init_records_the_version_and_the_command_reports_it(tmp_path):
+    script = _scripts(tmp_path)
     script('scripts/db_init.py')
     version = db_schema.head()
     assert f'current (version {version})' in script('scripts/db_upgrade.py', 'status')

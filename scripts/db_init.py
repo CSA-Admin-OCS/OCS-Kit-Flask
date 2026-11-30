@@ -71,16 +71,17 @@ def main():
                 if response.lower() != 'y':
                     print("Exiting without making changes.")
                     sys.exit(0)
-                    
-            # Backup the old database
-            backed_up = backup_database(
-                app.config['SQLALCHEMY_DATABASE_URI'],
-                app.config['SQLALCHEMY_BACKUP_URI'],
-            )
-            if not backed_up and os.getenv('ALLOW_NO_BACKUP') != 'true':
-                print("\nRefusing to drop the database without a rollback point.")
-                print("Fix the backup above, or set ALLOW_NO_BACKUP=true to override.")
-                sys.exit(1)
+
+                # Backup the old database. Only when it has data: demanding a backup of an empty one stopped the
+                # first start with MySQL in Docker, whose image has no mysqldump.
+                backed_up = backup_database(
+                    app.config['SQLALCHEMY_DATABASE_URI'],
+                    app.config['SQLALCHEMY_BACKUP_URI'],
+                )
+                if not backed_up and os.getenv('ALLOW_NO_BACKUP') != 'true':
+                    print("\nRefusing to drop the database without a rollback point.")
+                    print("Fix the backup above, or set ALLOW_NO_BACKUP=true to override.")
+                    sys.exit(1)
 
         except Exception as e:
             print(f"An error occurred: {e}")
