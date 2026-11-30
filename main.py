@@ -39,6 +39,16 @@ with app.app_context():
     cors_setting.ensure_tables()
     role_setting.ensure_tables()
     brand_setting.ensure_tables()
+    # The Business site's tables (shared calendar, page-use analytics, resumes) on a database made before them.
+    # create(checkfirst=True) only adds a missing table; it never changes or drops one.
+    from model.calendar_event import CalendarEvent
+    from model.usage_event import UsageEvent
+    from model.resume import Resume
+    for _model in (CalendarEvent, UsageEvent, Resume):
+        try:
+            _model.__table__.create(db.engine, checkfirst=True)
+        except Exception as e:  # another worker may have created it a moment ago
+            print(f"{_model.__tablename__}: {e}")
     print(f"** Kit: {features.kit_name()} | features: {', '.join(features.enabled_features())}")
     # Startup hooks of enabled features (e.g. the jokes file for 'examples')
     features.run_hooks('startup')
