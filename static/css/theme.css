@@ -92,7 +92,7 @@ code { color: var(--code); }
 /* On a phone the search box, the user name and the switch must fit on one line without widening the page. */
 @media (max-width: 575px) {
     .navbar #search { width: 6.5rem; }
-    .navbar-brand { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long ORG_NAME shortens instead of widening the page */
+    .navbar-brand { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long ORG_NAME shortens instead of widening the page */
     .navbar .px-3 { padding-left: .5rem !important; padding-right: .5rem !important; }
 }
 

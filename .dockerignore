@@ -55,6 +55,7 @@ Dockerfile
 docker-compose*.yml
 requirements-grade.txt
 *.md
+!CHANGELOG.md
 LICENSE
 check_status.sh
 run_backend.sh

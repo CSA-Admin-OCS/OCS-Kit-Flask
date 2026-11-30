@@ -1,0 +1,60 @@
+{% extends "layouts/base.html" %}
+{% set project = "Changelog" %}
+
+{% block style %}
+<style>
+    .cl-wrap { max-width: 62rem; }
+    .cl-jump a { display: inline-block; margin: 0 .4rem .4rem 0; }
+    .cl-side { color: var(--muted); font-size: .92rem; }
+    @media (min-width: 768px) { .cl-side > div { position: sticky; top: 1rem; } }
+    .cl-side time { display: block; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .cl-release h2 { font-size: 1.35rem; margin-bottom: .6rem; scroll-margin-top: 1rem; }
+    .cl-release h2 a.cl-anchor { color: var(--muted); text-decoration: none; margin-left: .4rem; font-weight: 400; }
+    .cl-release h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; }
+    .cl-release p { margin-bottom: .5rem; }
+    .cl-release li { margin-bottom: .25rem; }
+    .cl-release code { overflow-wrap: anywhere; }
+    .cl-release > :last-child { margin-bottom: 0; }
+    .cl-area { display: inline-block; border: 1px solid var(--border); border-radius: 1rem; padding: 0 .6rem; margin: 0 .3rem .3rem 0; font-size: .8rem; color: var(--muted); }
+    /* the labels are white on a dark enough colour to read in light and dark mode */
+    .cl-tag { display: inline-block; border-radius: .25rem; padding: .05rem .45rem; font-size: .75rem; font-weight: 600; color: #fff; background: #495057; }
+    .cl-added { background: #146c43; }
+    .cl-changed { background: #0a58ca; }
+    .cl-fixed { background: #6f42c1; }
+    .cl-removed, .cl-known { background: #8a4b00; }
+    .cl-security, .cl-breaking { background: #b02a37; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container cl-wrap py-4">
+    <h1 class="page-text">Changelog</h1>
+    <div class="page-text mb-3">{{ introduction }}</div>
+    <nav class="cl-jump mb-4" aria-label="Releases">
+        {% for s in sections if s.date %}<a class="btn btn-sm btn-outline-secondary" href="#{{ s.id }}">{{ s.date }}</a>{% endfor %}
+    </nav>
+
+    {% for s in sections %}
+    <section class="row mb-4">
+        <div class="col-md-3 cl-side mb-2">
+            {% if s.date %}
+            <div>
+                <time datetime="{{ s.date }}">{{ s.date }}</time>
+                <span class="cl-tag">{{ s.version }}</span>
+                {% if s.breaking %}<span class="cl-tag cl-breaking">{{ s.breaking }} breaking</span>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        <article class="col-md-9">
+            <div class="card">
+                <div class="card-body p-4 cl-release">
+                    <h2 id="{{ s.id }}">{{ s.title }}<a class="cl-anchor" href="#{{ s.id }}" aria-label="Link to this entry">#</a></h2>
+                    {% if s.areas %}<div>{% for area in s.areas %}<span class="cl-area">{{ area }}</span>{% endfor %}</div>{% endif %}
+                    {{ s.body }}
+                </div>
+            </div>
+        </article>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

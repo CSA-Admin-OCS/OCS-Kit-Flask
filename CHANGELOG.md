@@ -1,0 +1,142 @@
+# Changelog
+
+All notable changes to the OCS-in-a-Kit backend, newest first. Dates are year-month-day. **Breaking** marks a change that may need action when you update.
+
+## Upgrading from v0.2.0
+
+Back up `./instance` and your MySQL database, then:
+
+- Install the requirements again, or rebuild the images.
+- Run `python scripts/db_upgrade.py` if you do not use Docker. Docker does it at start.
+- Add any routes of your own to [`permissions.json`](permissions.json).
+- Check anything that calls the API against the entries marked **Breaking** below.
+[Compare v0.2.0 with the latest code](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...main)
+
+## Unreleased · 2026-11-30 · Upgrades that keep your data
+
+Areas: Database, Deployment, Interface
+
+A new release no longer means rebuilding the database and losing your settings.
+
+### Added
+
+- Database migrations, and `scripts/db_upgrade.py` to apply them without losing data. A backup is taken first when tables change. See [Upgrading](README.md#upgrading).
+- This changelog, also shown on your site at `/changelog/`.
+
+### Changed
+
+- **Breaking:** Docker upgrades the database at every start, and the container stops if the database cannot be reached or does not match. Before, it started anyway.
+- **Breaking:** To change tables on MySQL, the Docker image needs your own snapshot and `ALLOW_NO_BACKUP=true` for that one start, because it has no `mysqldump`.
+- A quiet interactive background replaces the animated birds.
+
+### Fixed
+
+- The first start with MySQL in Docker refused to run, because it could not back up an empty database.
+
+### Known issues
+
+- Sign-in has no rate limit or lockout. Add one at your web server before putting the backend on the internet.
+- There is no second sign-in factor, and no way to suspend an account other than deleting it.
+- Run a single instance while upgrading. The `mysqldump` backup, used only outside Docker, has not been tested.
+
+## Unreleased · 2026-11-23 · OCS JumpStart
+
+Areas: Documentation, Interface
+
+### Added
+
+- OCS JumpStart at `/jumpstart/`, an 18-chapter guide to how the backend works.
+
+### Fixed
+
+- A first run without Docker failed because `instance/volumes` did not exist.
+- The navigation bar was wider than a phone screen.
+- Outlined buttons were hard to read in light mode.
+
+## Unreleased · 2026-11-21 · Permissions, roles and web security
+
+Areas: Security, Administration, API, Interface
+
+Admins can now control who may do what, and which websites may call the backend, without a restart.
+
+### Added
+
+- A Permissions page that sets the access level of each request.
+- A Roles page to add and rename roles, set each role's tier (L1 to L4) and assign roles.
+- A CORS page to choose which websites may call the backend.
+- A new home page, a Q&A guide at `/help/`, a new logo, and light and dark mode.
+
+### Changed
+
+- **Breaking:** Every request must be listed in `permissions.json`. An unlisted route answers 403.
+- **Breaking:** Several open requests now need more access. Bulk user creation is admin-only, and the AI and code-running endpoints need a sign-in.
+- **Breaking:** Responses say `organization` and `organization_name` instead of `school` and `school_name`. Requests may still use the old names.
+- **Breaking:** Deleting a user answers 200 with a message instead of 204, and 409 if the account still owns records.
+- `SCHOOL_NAME` and `SCHOOL_LOGO_URL` are now `ORG_NAME` and `ORG_LOGO_URL`. The old names still work.
+
+### Removed
+
+- **Breaking:** The Kasm integration, its pages and `KASM_*` settings.
+- **Breaking:** `static/assets/kit_logo.svg`. Change `ORG_LOGO_URL` if it points there.
+- The `Flask-Cors` dependency.
+
+### Fixed
+
+- Deleting a user could report success when nothing was deleted.
+- An admin could delete their own account.
+- The Edit button in User Management did nothing.
+
+### Security
+
+- A request that is not listed in `permissions.json` is refused instead of being open.
+
+## Unreleased · 2026-11-02 · Kit switching and leaner images
+
+Areas: Administration, Deployment
+
+### Added
+
+- Admins can apply a whole kit while the backend is running.
+- Health checks for the Docker images.
+
+### Changed
+
+- **Breaking:** The backend image no longer includes Node, git or a compiler, and only `instance/` is writable. Submitted code runs in the `code_runner` service.
+- If saved kit settings cannot be read, only core features run.
+- Switching a kit or feature on never creates accounts.
+
+### Fixed
+
+- A malformed feature update answered 500 instead of 400.
+
+### Security
+
+- The socket server no longer runs with the debugger on.
+
+## v0.2.0 · 2026-10-26 · Kits
+
+Areas: Features, Security
+
+### Added
+
+- Kits (Vanilla, Education, Business), chosen with `KIT` and `FEATURES`.
+- Admins can turn features on and off without a restart.
+- `GET /api/kit`, which reports the kit and its features.
+
+### Changed
+
+- **Breaking:** Every password must follow the password rule. The development default changed from `password` to `123Qwerty!`.
+
+### Security
+
+- Admin pages require a signed-in staff member or admin. Before, any signed-in account could delete users.
+
+[Compare v0.1.0 with v0.2.0](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.1.0...v0.2.0)
+
+## v0.1.0 · 2026-10-15 · First release
+
+Areas: Features
+
+### Added
+
+- The REST API, an admin interface, SQLite and MySQL support, and Docker setup.

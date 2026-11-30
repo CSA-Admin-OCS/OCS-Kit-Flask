@@ -30,7 +30,7 @@ The compose file also starts:
 
 Data lives in `./instance` on the host, which is mounted into the container. Back up that folder.
 
-To move to a new release, update the code and run `docker compose up -d --build`. The database is upgraded in place before the server starts (see [Upgrading](#upgrading)).
+To move to a new release, update the code and run `docker compose up -d --build`. The database is upgraded in place before the server starts (see [Upgrading](#upgrading)). Read [CHANGELOG.md](CHANGELOG.md) first: it lists what to check before updating. A running backend shows its own copy at <http://localhost:8587/changelog/>.
 
 To wipe and re-create the database, set `DB_INIT=true` for one start. This is destructive and drops all tables.
 
@@ -296,6 +296,7 @@ curl -i -X POST http://localhost:8587/api/authenticate \
 | `static/css/theme.css`, `templates/layouts/` | The light and dark colours, and the layout pieces: the navbar holds the sun/moon switch, `base.html` sets the theme before the page paints, and `static/js/background.js` draws the background, a dot grid that answers the pointer (the data pages leave it out) |
 | `templates/help.html` | The Q&A guide at `/help/`; a feature with a blueprint of its own needs a section here (a test checks) |
 | `api/jumpstart.py`, `templates/jumpstart/`, `static/css/jumpstart.css` | OCS JumpStart at `/jumpstart/`: `chapters.json` lists the chapters, each chapter is a template, and live tables come from the running app; `tests/test_jumpstart.py` ties every file, route, command, setting and quoted message in the chapters to the code |
+| `CHANGELOG.md`, `api/changelog.py`, `templates/changelog.html` | What changed in each release, and the page at `/changelog/` that shows it |
 | `permissions.json`, `permissions.py` | Who may make each request, and the check that runs before every request |
 | `api/permissions_admin.py`, `templates/permissions.html`, `model/permission_override.py` | The admin Permissions page, its API, and the levels admins changed |
 | `cors.py`, `api/cors_admin.py`, `templates/cors.html`, `model/cors_setting.py` | The CORS headers, the admin CORS page and API, and the origins admins saved |
