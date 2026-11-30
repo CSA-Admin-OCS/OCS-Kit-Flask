@@ -68,7 +68,7 @@ A test compares this chapter with the settings the code actually reads, in both 
     <tr><td><code class="env">SQLALCHEMY_DATABASE_URI</code></td><td>(none)</td><td>Any database address; overrides the rest. For tests and unusual setups.</td></tr>
     <tr><td><code class="env">DB_INIT</code></td><td>false</td><td>Docker only: <code>true</code> re-initializes the database at boot, <b>destroying it</b>. Needed once for a first MySQL boot.</td></tr>
     <tr><td><code class="env">FORCE_YES</code></td><td>false</td><td>Makes <code>db_init.py</code> skip its "lose all data?" question.</td></tr>
-    <tr><td><code class="env">ALLOW_NO_BACKUP</code></td><td>false</td><td>Lets <code>db_init.py</code> drop the database without a rollback point.</td></tr>
+    <tr><td><code class="env">ALLOW_NO_BACKUP</code></td><td>false</td><td>Lets <code>db_init.py</code> drop the database, or <code>db_upgrade.py</code> change it, without a backup. Remove it after that one run.</td></tr>
 </table>
 {% endcall %}
 

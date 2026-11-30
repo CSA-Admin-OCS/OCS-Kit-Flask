@@ -20,7 +20,7 @@ Because several worker processes run, anything a worker keeps only in memory is 
 
 {% call section("The backend image: startup and hardening") %}
 <p><code class="file">entrypoint.sh</code> runs first. It makes sure there is a <code class="env">SECRET_KEY</code> (production refuses to start without one; development generates a random one per container start, so logins reset), creates the
-<code>instance/</code> folders, copies the default profile picture back if a fresh mount hid it, and initializes the database if there is none (or if <code class="env">DB_INIT</code>=true). Then it hands over to gunicorn.</p>
+<code>instance/</code> folders, copies the default profile picture back if a fresh mount hid it, and initializes the database if there is none (or if <code class="env">DB_INIT</code>=true). It then runs <code class="cmd">python scripts/db_upgrade.py</code> once, before any worker starts; if the upgrade is refused or fails, the container stops and its log states why. Finally it hands over to gunicorn.</p>
 <p>The image is <code>python:3.12-slim</code> with no compiler, git or Node. It runs as a <b>non-root user (uid 1000)</b>; the code is owned by root and read-only, and only <code>instance/</code> is writable. So a bind-mounted <code>./instance</code> must be writable by uid 1000.
 Its health check fetches <code>/login</code> every 30 seconds, after 90 seconds of grace.</p>
 {% endcall %}
@@ -52,6 +52,7 @@ sudo certbot --nginx -d flask.$SITE_DOMAIN{% endcall %}
     <li>Optionally <code class="env">ALLOWED_EMAIL_DOMAINS</code> to limit sign-ups.</li>
     <li>nginx with HTTPS, as above, and rate limiting on the sign-in routes, because the backend has none.</li>
     <li>MySQL: <code class="env">DB_ENDPOINT</code>, <code class="env">DB_USERNAME</code>, <code class="env">DB_PASSWORD</code>, and <code class="env">DB_INIT</code>=true for the <b>first boot only</b>, then remove it, or the next restart destroys the database.</li>
+    <li>A new release upgrades the database at start. The image has no <code>mysqldump</code>, so before a release that changes MySQL tables, take a snapshot and set <code class="env">ALLOW_NO_BACKUP</code>=true for that one start (see {{ ref('data') }}).</li>
     <li>Back up <code>./instance</code> and the MySQL database; the API export does not carry the admin settings (see {{ ref('data') }}).</li>
     <li>Run through {{ ref('permissions') }}: retire the <i>unreviewed</i> requests that do not belong open.</li>
 </ol>

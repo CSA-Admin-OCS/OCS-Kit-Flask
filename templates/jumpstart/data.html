@@ -61,10 +61,22 @@ One database (SQLite while developing, MySQL in production) holds accounts, ever
 <code class="file">api/data_export_import_api.py</code> and to both transfer scripts, or its data is silently lost in a migration.</p>
 {% endcall %}
 
-{% call section("Moving data and changing the schema") %}
+{% call section("Moving data between servers") %}
 <p><code class="cmd">python scripts/db_migrate-prod2sqlite.py</code> pulls everything from a running server (<code class="env">FLASK_BASE_URL</code>) into the local SQLite file through those export routes; <code class="cmd">python scripts/db_restore-sqlite2prod.py</code> pushes it back. Both
 reconcile the row counts and exit non-zero if any table did not transfer completely, so do not carry on past a failure (<code class="env">ALLOW_PARTIAL_EXPORT</code>=true exists only to inspect a broken endpoint).</p>
-<p>There are no migration files: the schema is created from the models. To change it on a server that holds data: deploy the new code, pull the data locally, run <code>db_init.py</code> on the server, restore. Plan for that when a column is added.</p>
+{% endcall %}
+
+{% call section("Upgrading an existing database") %}
+<p><code class="file">migrations/</code> holds the history of the tables, and each database records the last step applied to it. <code class="cmd">python scripts/db_upgrade.py</code> brings a database up to the code and keeps its data. Docker runs it at every start, before the server.</p>
+<table>
+    <tr><th>Database found</th><th>Action</th></tr>
+    <tr><td>empty</td><td>none: <code class="cmd">python scripts/db_init.py</code> does first-time setup</td></tr>
+    <tr><td>unversioned (made before versions were recorded)</td><td>checked, given any missing tables and recorded; existing data is not changed. A column that is missing, or an extra one that requires a value, refuses it; other extra columns are kept</td></tr>
+    <tr><td>behind</td><td>backed up into <code>instance/backups/</code>, then the pending steps are applied</td></tr>
+    <tr><td>current</td><td>none</td></tr>
+    <tr><td>newer than the code</td><td>refused: an older release is running</td></tr>
+</table>
+<p>A failed step writes <code>instance/backups/UPGRADE_FAILED</code>, naming the backup and how to restore it, and nothing is upgraded while that file exists. There are no downgrades. Several instances upgrading one database at once are not coordinated.</p>
 {% endcall %}
 
 {% call section("SQLite and MySQL compared") %}
@@ -72,5 +84,5 @@ reconcile the row counts and exit non-zero if any table did not transfer complet
 orphaned rows. Times are stored in UTC.</p>
 {% endcall %}
 
-{{ files('__init__.py', 'model/user.py', 'scripts/db_init.py', 'api/data_export_import_api.py', 'scripts/db_utils.py') }}
+{{ files('__init__.py', 'model/user.py', 'db_schema.py', 'scripts/db_upgrade.py', 'scripts/db_init.py', 'api/data_export_import_api.py', 'scripts/db_utils.py') }}
 {% endblock %}

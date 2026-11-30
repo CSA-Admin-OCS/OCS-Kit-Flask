@@ -30,6 +30,8 @@ The compose file also starts:
 
 Data lives in `./instance` on the host, which is mounted into the container. Back up that folder.
 
+To move to a new release, update the code and run `docker compose up -d --build`. The database is upgraded in place before the server starts (see [Upgrading](#upgrading)).
+
 To wipe and re-create the database, set `DB_INIT=true` for one start. This is destructive and drops all tables.
 
 ## Choosing a kit
@@ -265,7 +267,8 @@ python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # optional in development; defaults are used for empty values
-python scripts/db_init.py     # create tables and seed accounts
+python scripts/db_init.py     # first time only: create tables and seed accounts
+python scripts/db_upgrade.py  # after updating the code: upgrade an existing database
 python main.py                # http://localhost:8587
 ```
 
@@ -302,7 +305,8 @@ curl -i -X POST http://localhost:8587/api/authenticate \
 | `api/` | REST API blueprints |
 | `model/` | SQLAlchemy models and seed data |
 | `templates/`, `static/` | Admin UI |
-| `scripts/` | Database init, migration and restore scripts |
+| `db_schema.py`, `migrations/`, `scripts/db_upgrade.py` | Upgrading an existing database: the history of the tables and the command that applies it |
+| `scripts/` | Database init, upgrade, transfer and restore scripts |
 | `socket/` | Socket.IO service |
 | `runner/` | Sandboxed code-runner service |
 | `deploy/` | nginx config templates |
@@ -313,12 +317,25 @@ curl -i -X POST http://localhost:8587/api/authenticate \
 - `scripts/db_init.py` drops all tables, recreates every table (all features) and seeds the default data of the enabled features. It asks for confirmation unless `FORCE_YES=true`. It backs up SQLite to `instance/volumes/user_management_bak.db`, or MySQL with `mysqldump` to `instance/backups/`.
 - `scripts/db_migrate-prod2sqlite.py` pulls all data from a running server (`FLASK_BASE_URL`) into the local SQLite database through the admin-only `/api/export/*` endpoints.
 - `scripts/db_restore-sqlite2prod.py` pushes local data back to that server.
+- `scripts/db_upgrade.py` brings an existing database up to the code's tables and keeps its data. See below.
 
-To change the schema on a server that already has data:
-1. Deploy the new code.
-2. Pull the data locally with `db_migrate-prod2sqlite.py`.
-3. Run `db_init.py` on the server.
-4. Restore with `db_restore-sqlite2prod.py`.
+### Upgrading
+
+Docker runs the upgrade at every start, before the server. Without Docker, run it after updating the code:
+
+```bash
+python scripts/db_upgrade.py          # upgrade
+python scripts/db_upgrade.py status   # where the database stands
+```
+
+- A database made before versions were recorded is checked, given any missing tables and recorded as the first version. Existing data is not changed. It is refused, with the reason, if a needed column is missing.
+- When there are migrations to apply, it first backs up the database to `instance/backups/` (SQLite copy, or `mysqldump`). The Docker image has no `mysqldump`, so with MySQL take your own snapshot and set `ALLOW_NO_BACKUP=true` for that one start, then remove it.
+- If a migration fails, restore the backup it names, delete `instance/backups/UPGRADE_FAILED` and upgrade again. Nothing is upgraded while that file exists, so a restarting container cannot make things worse. There are no downgrades.
+- A database upgraded by a newer release is refused.
+- Run one instance of the backend while upgrading; several upgrading the same database at once is not coordinated.
+
+**Changing a model:** run `python scripts/db_upgrade.py new "what changed"`, read the file it writes in `migrations/versions/` (a renamed column appears as one dropped and one added, which would lose its data) and commit it with the change. A test fails when the models and the migrations disagree.
+
 
 Both transfer scripts reconcile row counts and exit non-zero if any table did not transfer completely. Do not continue past a failure.
 
