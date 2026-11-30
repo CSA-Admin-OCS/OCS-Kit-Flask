@@ -12,6 +12,14 @@ Back up `./instance` and your MySQL database, then:
 - Check anything that calls the API against the entries marked **Breaking** below.
 [Compare v0.2.0 with the latest code](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...main)
 
+## Unreleased · 2026-11-30 · Public events for Vanilla and Business
+
+Areas: Administration, Interface
+
+### Added
+
+- On the events feature branch, Vanilla and Business admins can customize a public events page, publish announcements immediately or schedule them, and add photos to a recent-event gallery. Announcements drop off the optional scrolling ticker when events end. The events feature is not yet part of a Kit release.
+
 ## Unreleased · 2026-11-30 · Upgrades that keep your data
 
 Areas: Database, Deployment, Interface
