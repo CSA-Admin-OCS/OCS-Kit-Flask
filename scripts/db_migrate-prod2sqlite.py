@@ -32,6 +32,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import db_schema
 from main import app, db, initUsers
 from db_utils import (
     authenticate, filter_default_data, fetch_remote_counts, local_counts,
@@ -855,6 +856,7 @@ def main():
                 create_database_if_missing(engine, app.config['SQLALCHEMY_DATABASE_NAME'])
                 with app.app_context():
                     db.create_all()
+                    db_schema.stamp(db.engine)
                     print("All tables created after database creation.")
             else:
                 print(f"An error occurred: {e}")
@@ -924,6 +926,7 @@ def main():
             db.drop_all()
             print("All tables dropped.")
             db.create_all()
+            db_schema.stamp(db.engine)   # record the version, for later upgrades
             print("All tables created.")
             initUsers()
             load_all(all_data)

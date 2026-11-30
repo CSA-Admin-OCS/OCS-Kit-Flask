@@ -38,8 +38,18 @@ Run everything from the repository root, with the virtual environment active. Tw
 <table>
     <tr><th>Variable</th><th>Effect</th></tr>
     <tr><td><code class="env">FORCE_YES</code>=true</td><td>do not ask</td></tr>
-    <tr><td><code class="env">ALLOW_NO_BACKUP</code>=true</td><td>drop even though no backup could be made</td></tr>
+    <tr><td><code class="env">ALLOW_NO_BACKUP</code>=true</td><td>drop even though no backup could be made (the upgrade script honours it too)</td></tr>
 </table>
+{% endcall %}
+
+{% call section("The db_upgrade.py script") %}
+<table>
+    <tr><th>Command</th><th>Effect</th></tr>
+    <tr><td><code class="cmd">python scripts/db_upgrade.py</code></td><td>Upgrades an existing database, keeping its data. Does nothing when there is nothing to apply.</td></tr>
+    <tr><td><code class="cmd">python scripts/db_upgrade.py status</code></td><td>States where the database stands and which version the code is at.</td></tr>
+    <tr><td><code class="cmd">python scripts/db_upgrade.py new "what changed"</code></td><td>For developers: writes the next migration from the difference between the models and the earlier migrations.</td></tr>
+</table>
+<p>It exits with an error, saying why, when it cannot upgrade safely. Details in {{ ref('data') }}.</p>
 {% endcall %}
 
 {% call section("Moving data to and from a server") %}
