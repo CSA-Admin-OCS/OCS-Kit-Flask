@@ -43,6 +43,7 @@ Remember a refusal such as a 401 also carries the headers, so a CORS error after
     <li><b>A backup could not be made:</b> take one, then set <code class="env">ALLOW_NO_BACKUP</code>=true for that one start.</li>
     <li><b>An upgrade failed, or an earlier one did:</b> restore the backup the message names, delete <code>instance/backups/UPGRADE_FAILED</code>, and upgrade again.</li>
     <li><b>The database is newer than the code:</b> run the newer release, or restore a backup from before it.</li>
+    <li><b>The database could not be used:</b> it is unreachable, does not exist, or the account lacks permission. The message gives the reason. In Docker the container restarts and tries again.</li>
 </ul>
 {% endcall %}
 

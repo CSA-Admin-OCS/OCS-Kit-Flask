@@ -268,6 +268,15 @@ def test_db_init_records_the_version_and_the_command_reports_it(tmp_path):
     assert 'up to date' in again and 'database is behind' not in again
 
 
+def test_a_database_that_cannot_be_reached_is_reported_in_words(tmp_path):
+    env = dict(os.environ, SQLALCHEMY_DATABASE_URI=f"sqlite:///{tmp_path / 'no-such-folder' / 'x.db'}")
+    done = subprocess.run([sys.executable, 'scripts/db_upgrade.py'], cwd=ROOT, env=env, capture_output=True, text=True,
+                          timeout=120)
+    assert done.returncode == 1
+    assert 'UPGRADE REFUSED: the database could not be used: unable to open database file' in done.stderr
+    assert 'Traceback' not in done.stderr
+
+
 def test_docker_upgrades_after_first_setup_and_before_the_server():
     with open(os.path.join(ROOT, 'entrypoint.sh')) as file:
         lines = [line.strip() for line in file if line.strip() and not line.strip().startswith('#')]
