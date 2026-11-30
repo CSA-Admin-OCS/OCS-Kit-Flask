@@ -124,10 +124,8 @@ This HTML is setup as a fragment allowing it to be "included" by other HTML file
                         return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
                     };
                     function apply(theme) {
-                        const changed = root.getAttribute("data-theme") !== theme;
                         root.setAttribute("data-theme", theme);
                         if (themeSwitch) themeSwitch.checked = theme === "dark";
-                        if (changed && window.startVanta && window.vantaEffect) window.startVanta(theme);
                     }
                     if (themeSwitch) {
                         themeSwitch.addEventListener("change", function () {

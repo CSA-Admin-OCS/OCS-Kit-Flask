@@ -290,7 +290,7 @@ curl -i -X POST http://localhost:8587/api/authenticate \
 | `tests/` | `python -m pytest tests` (uses a throwaway database, never your `.env` or `instance/`) |
 | `roles.py` | Role names and per-kit labels from the catalog |
 | `branding/`, `scripts/make_logo_assets.py` | The two source logos (one for light pages, one for dark) and the one-off script that makes the transparent web logos in `static/assets/` from them (needs Pillow and numpy; the PNGs are committed) |
-| `static/css/theme.css`, `templates/layouts/` | The light and dark colours, and the layout pieces: the navbar holds the sun/moon switch, and `base.html` sets the theme before the page paints and restarts the animated background with the theme's colours |
+| `static/css/theme.css`, `templates/layouts/` | The light and dark colours, and the layout pieces: the navbar holds the sun/moon switch, `base.html` sets the theme before the page paints, and `static/js/background.js` draws the background, a dot grid that answers the pointer (the data pages leave it out) |
 | `templates/help.html` | The Q&A guide at `/help/`; a feature with a blueprint of its own needs a section here (a test checks) |
 | `api/jumpstart.py`, `templates/jumpstart/`, `static/css/jumpstart.css` | OCS JumpStart at `/jumpstart/`: `chapters.json` lists the chapters, each chapter is a template, and live tables come from the running app; `tests/test_jumpstart.py` ties every file, route, command, setting and quoted message in the chapters to the code |
 | `permissions.json`, `permissions.py` | Who may make each request, and the check that runs before every request |

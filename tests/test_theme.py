@@ -34,10 +34,22 @@ def test_the_old_do_nothing_toggle_is_gone(app):
     assert 'darkSwitch' not in page and 'darkFunction' not in page
 
 
-def test_the_animated_background_is_started_again_with_the_themes_colours(app):
+def test_the_background_is_the_interactive_grid_not_the_old_animation(app):
     page = login(app, ADMIN).get('/').get_data(as_text=True)
-    assert 'window.startVanta' in page and 'light:' in page and 'dark:' in page
-    assert 'window.startVanta(theme)' in page                                      # called by the switch
+    assert 'id="page-background"' in page and 'js/background.js' in page
+    for gone in ('vanta', 'VANTA', 'three.r119'):
+        assert gone not in page, f'the old animation is back: {gone}'
+
+
+def test_data_pages_stay_plain(app):
+    assert 'background.js' not in login(app, ADMIN).get('/users/table2').get_data(as_text=True)
+
+
+def test_the_background_takes_its_colours_from_the_theme(app):
+    script = login(app, None).get('/static/js/background.js').get_data(as_text=True)
+    for name in ('--bg-dot', '--bg-accent'):
+        assert name in script and all(name[2:] in _variables(theme) for theme in ('light', 'dark'))
+    assert 'prefers-reduced-motion' in script and 'data-theme' in script
 
 
 def test_pages_that_sit_straight_on_the_background_use_the_themes_text_colour(app):
@@ -53,10 +65,11 @@ def test_the_stylesheet_is_served(app):
     assert '[data-theme="dark"]' in r.get_data(as_text=True)
 
 
-def test_the_page_colour_is_on_html_so_the_animated_background_is_not_covered():
-    """An opaque <body> hides the animation canvas that sits behind the page."""
+def test_the_background_is_on_html_and_fills_the_window():
+    """On <html> with <body> transparent, a short page is covered too."""
     css = _css()
-    assert re.search(r'html\s*\{[^}]*background-color:\s*var\(--page-bg\)', css)
+    html = re.search(r'\nhtml\s*\{[^}]*\}', css).group(0)
+    assert 'var(--page-bg)' in html and 'var(--page-band)' in html and 'background-attachment: fixed' in html
     assert re.search(r'body\s*\{[^}]*background-color:\s*transparent', css)
 
 
@@ -91,9 +104,9 @@ def test_every_text_colour_is_readable_on_the_colours_it_sits_on(theme):
     v = _variables(theme)
     colour = {name: _rgb(value) for name, value in v.items()}
     colour['nav-text'] = _rgb(v['nav-text'], over=_rgb(v['nav-bg']))     # translucent: judge it on the navbar colour
-    surfaces = ['page-bg', 'surface', 'surface-2', 'input-bg']
-    checks = [('text', s) for s in surfaces] + [('muted', s) for s in ('page-bg', 'surface', 'surface-2')] \
-        + [('link', s) for s in ('page-bg', 'surface')] + [('code', 'surface'), ('text', 'nav-bg'), ('nav-text', 'nav-bg'), ('nav-icon', 'nav-bg')]
+    surfaces = ['page-bg', 'page-band', 'surface', 'surface-2', 'input-bg']
+    checks = [('text', s) for s in surfaces] + [('muted', s) for s in ('page-bg', 'page-band', 'surface', 'surface-2')] \
+        + [('link', s) for s in ('page-bg', 'page-band', 'surface')] + [('code', 'surface'), ('text', 'nav-bg'), ('nav-text', 'nav-bg'), ('nav-icon', 'nav-bg')]
     too_faint = [f'{fg} on {bg}: {_contrast(colour[fg], colour[bg]):.2f}' for fg, bg in checks if _contrast(colour[fg], colour[bg]) < 4.5]
     assert too_faint == []
 

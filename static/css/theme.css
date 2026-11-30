@@ -6,7 +6,10 @@
 
 :root {
     color-scheme: light;
-    --page-bg: #eef3f9;
+    --page-bg: #f5f6f8;
+    --page-band: #e4e8ee;   /* the quiet shade at the top of every page, fading into --page-bg */
+    --bg-dot: rgba(55, 75, 105, .20);   /* the interactive grid behind the page (static/js/background.js) */
+    --bg-accent: #2f66c4;
     --surface: #ffffff;
     --surface-2: #f4f6f9;
     --input-bg: #ffffff;
@@ -23,7 +26,10 @@
 
 [data-theme="dark"] {
     color-scheme: dark;
-    --page-bg: #07192f;
+    --page-bg: #0f1623;
+    --page-band: #1a2436;
+    --bg-dot: rgba(165, 188, 222, .17);
+    --bg-accent: #6ea8fe;
     --surface: #13243b;
     --surface-2: #1a2f4d;
     --input-bg: #0f1d33;
@@ -39,9 +45,15 @@
 }
 
 /* ---- both themes: the page, text, links, cards ------------------------------------------------------------------ */
-/* The page colour is on <html> and <body> stays transparent: the animated background (a canvas behind the page) would
-   be hidden by an opaque body, and a page without the animation shows the colour of <html>. */
-html { background-color: var(--page-bg); }
+/* The background: a plain page colour under a soft band at the top, with the interactive dot grid drawn over it. It is on <html>, with <body> transparent,
+   so it fills the window however short the page is, and stays put while the page scrolls. */
+html {
+    min-height: 100%;
+    background-color: var(--page-bg);
+    background-image: linear-gradient(180deg, var(--page-band) 0, var(--page-bg) 22rem);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
 body { background-color: transparent; color: var(--text); }
 .page-text { color: var(--text); }                       /* text that sits straight on the page background */
 .text-muted { color: var(--muted) !important; }
