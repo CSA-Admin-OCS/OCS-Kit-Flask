@@ -1,0 +1,26 @@
+{# The plan in interactive mode: a map with a stop for every day. #}
+{% include "jumpstart/hud.html" %}
+<div class="progress js-xp mb-3"><div class="progress-bar" role="progressbar" data-hud="bar"></div></div>
+{% for sprint in sprints %}
+<section class="js-level" data-level="{{ sprint.number }}">
+    <h2><span class="js-badge" data-badge="{{ sprint.number }}">&#128274;</span> Level {{ sprint.number }}: {{ sprint.name }}</h2>
+    <div class="js-path">
+        {% for day in sprint.days %}
+        <button type="button" class="js-node" data-node="{{ day.day }}" aria-expanded="false" aria-controls="stop-{{ day.day }}">
+            <span class="js-dot">{{ day.day }}</span>
+            <span class="js-node-name">{{ day.focus }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    {% for day in sprint.days %}
+    <div class="js-stop" id="stop-{{ day.day }}" data-stop="{{ day.day }}" hidden>
+        {% if day.chapters %}
+        <div class="js-choices mb-2">
+            {% for c in day.chapters %}<a class="js-chip" href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}">&#9654; {{ c.title }} <span data-star="{{ c.slug }}" hidden>&#11088;</span></a>{% endfor %}
+        </div>
+        {% endif %}
+        {% include "jumpstart/mission.html" %}
+    </div>
+    {% endfor %}
+</section>
+{% endfor %}

@@ -1,0 +1,63 @@
+{# A chapter in interactive mode: flip the ideas, try something, beat the challenges, run the mission. #}
+{% set play = interactive[current.slug] %}
+{% include "jumpstart/hud.html" %}
+
+<h2 class="js-play-title">&#128161; Tap to flip</h2>
+<div class="js-cards">
+    {% for front, back in play.cards %}
+    <button type="button" class="js-card-flip" aria-pressed="false">
+        <span class="js-face js-front">{{ front }}</span>
+        <span class="js-face js-back">{{ back }}</span>
+    </button>
+    {% endfor %}
+</div>
+
+{% if play.widget == 'access' %}
+<h2 class="js-play-title">&#128682; Who gets in?</h2>
+<div class="js-widget js-access">
+    <p class="js-label">The caller</p>
+    <div class="js-choices" data-pick="caller">
+        {% for name, rank, signed in access.callers %}<button type="button" class="js-chip" data-rank="{{ rank }}" data-signed="{{ 1 if signed else 0 }}">{{ name }}</button>{% endfor %}
+    </div>
+    <p class="js-label">The request needs</p>
+    <div class="js-choices" data-pick="level">
+        {% for name, rank in access.levels %}<button type="button" class="js-chip" data-rank="{{ '' if rank is none else rank }}">{{ name }}</button>{% endfor %}
+    </div>
+    <p class="js-verdict" role="status">Pick one of each.</p>
+</div>
+{% elif play.widget == 'live' %}
+<h2 class="js-play-title">&#128225; Try it for real</h2>
+<div class="js-widget js-live">
+    <p>Send a harmless request from this browser, as whoever is signed in here, and see what this backend answers.</p>
+    <div class="js-choices">
+        {% for path in ['/api/kit', '/api/id', '/api/user', '/api/no-such-thing'] %}<button type="button" class="js-chip" data-get="{{ path }}">GET {{ path }}</button>{% endfor %}
+    </div>
+    <p class="js-verdict" role="status">Nothing sent yet.</p>
+</div>
+{% endif %}
+
+<h2 class="js-play-title">&#127919; Challenges</h2>
+<div class="js-quiz" data-slug="{{ current.slug }}">
+    {% for challenge in play.challenges %}
+    <div class="js-round" data-round="{{ loop.index0 }}">
+        <p class="js-round-count">Round {{ loop.index }} of {{ play.challenges|length }}</p>
+        <p class="js-ask">{{ challenge.ask }}</p>
+        <div class="js-options">
+            {# the first is the right one; the script shuffles them #}
+            {% for option in challenge.options %}<button type="button" class="js-option"{% if loop.first %} data-right{% endif %}>{{ option }}</button>{% endfor %}
+        </div>
+        <p class="js-feedback" role="status"></p>
+        <p class="js-why" hidden>{{ challenge.why }}</p>
+        <button type="button" class="btn btn-sm btn-primary js-next" hidden>Next &rarr;</button>
+    </div>
+    {% endfor %}
+    <div class="js-cleared" hidden>
+        <p class="js-big">&#127942; Chapter cleared!</p>
+        <button type="button" class="btn btn-sm btn-outline-secondary js-replay">Play again</button>
+    </div>
+</div>
+
+{% set day = current.plan %}
+{% if current.slug == day.chapters[-1].slug %}{% include "jumpstart/mission.html" %}{% endif %}
+
+<p class="mt-3"><button type="button" class="btn btn-sm btn-link p-0" data-mode="docs">Want the detail? Read this chapter in Docs mode.</button></p>

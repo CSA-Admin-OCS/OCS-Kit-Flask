@@ -2,6 +2,7 @@
 {% set project = "OCS JumpStart" %}
 
 {% block style %}
+{% include "jumpstart/early.html" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/jumpstart.css') }}">
 {% endblock %}
 
@@ -10,14 +11,25 @@
 <div class="container-xl py-4 js-wrap">
     <div class="card mb-4">
         <div class="card-body p-4">
+            {% include "jumpstart/mode.html" %}
             <h1 class="display-6"><strong>OCS JumpStart</strong></h1>
             <p class="lead mb-3">How the OCS-in-a-Kit backend works, from the first run to deployment: {{ chapters|length }} chapters in {{ sprints|length }} sprints over {{ days|length }} days.</p>
-            <p class="mb-3">Each day has chapters to read, something to practise and a check that shows it is done. Mark a day done to move on; the marks are kept in this browser only. A reader with a specific need may go directly to any chapter.</p>
+            <p class="mb-3 js-docs">Each day has chapters to read, something to practice and a check that shows it is done. Mark a day done to move on; the marks are kept in this browser only. A reader with a specific need may go directly to any chapter.</p>
+            <p class="mb-3 js-play">Flip cards, beat challenges and run missions. Every day is a stop on the map: pick one and play. Progress is kept in this browser only.</p>
+            <div class="js-docs">
             <p class="js-today mb-3" id="js-today" hidden></p>
             <a class="btn btn-primary me-2" id="js-start" href="{{ url_for('jumpstart.chapter', chapter=chapters[0].slug) }}">Begin Day 1</a>
             <a class="btn btn-outline-secondary" href="{{ url_for('help_page') }}">Quick how-to guide (Q&amp;A)</a>
+            </div>
         </div>
     </div>
+
+    <div class="js-play">{% include "jumpstart/quest.html" %}</div>
+
+    <div class="js-docs">
+    <nav class="mb-4" aria-label="Sprints">
+        {% for sprint in sprints %}<a class="btn btn-sm btn-outline-secondary me-2 mb-2" href="#sprint-{{ sprint.number }}">Sprint {{ sprint.number }}: {{ sprint.name }}</a>{% endfor %}
+    </nav>
 
     {% for sprint in sprints %}
     <section class="mb-4" aria-labelledby="sprint-{{ sprint.number }}">
@@ -30,13 +42,15 @@
             {% for day in sprint.days %}
             <div class="col-lg-6">
                 <div class="js-day h-100" id="day-{{ day.day }}" data-day="{{ day.day }}" data-in-sprint="{{ sprint.number }}"
-                     data-href="{{ url_for('jumpstart.chapter', chapter=day.chapters[0].slug) }}" data-focus="{{ day.focus }}">
+                     data-href="{% if day.chapters %}{{ url_for('jumpstart.chapter', chapter=day.chapters[0].slug) }}{% else %}#day-{{ day.day }}{% endif %}" data-focus="{{ day.focus }}">
                     <h3><span class="js-day-number">Day {{ day.day }}</span> {{ day.focus }}</h3>
+                    {% if day.chapters %}
                     <p class="js-label">Read</p>
                     <ul>
                         {% for c in day.chapters %}<li><a href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}" title="{{ c.summary }}">{{ c.title }}</a></li>{% endfor %}
                     </ul>
-                    <p class="js-label">Practise</p>
+                    {% endif %}
+                    <p class="js-label">Practice</p>
                     <ul>{% for line in day.practice %}<li>{{ line }}</li>{% endfor %}</ul>
                     <p class="js-label">Done when</p>
                     <p>{{ day.done }}</p>
@@ -47,6 +61,7 @@
         </div>
     </section>
     {% endfor %}
+    </div>
 </div>
 <script src="{{ url_for('static', filename='js/jumpstart.js') }}"></script>
 {% endblock %}

@@ -11,7 +11,8 @@ import permissions
 from conftest import ADMIN, ROOT, login
 
 FOLDER = os.path.join(ROOT, 'templates', 'jumpstart')
-NOT_CHAPTERS = {'layout.html', 'macros.html', 'index.html'}
+NOT_CHAPTERS = {'layout.html', 'macros.html', 'index.html',
+                'early.html', 'hud.html', 'mission.html', 'mode.html', 'play.html', 'quest.html'}
 
 
 def _registry():
@@ -63,7 +64,7 @@ def test_every_chapter_renders_for_anyone_with_its_parts(app, slug):
     assert '<title>' in page and 'OCS JumpStart' in page.split('</title>')[0]
     assert 'class="js-short"' in page                                  # the summary box
     assert page.count('class="js-section"') >= 3                       # topic sections
-    assert '<details' not in page                                      # topics are always open, not collapsed questions
+    assert '<details' not in page.split('<main')[1].split('</main>')[0]   # topics are always open; only the sidebar folds
     assert 'class="js-files"' in page                                  # the files to read
 
 
@@ -149,7 +150,9 @@ def _days():
 def test_the_days_run_in_order_across_the_sprints():
     assert [sprint['number'] for sprint in _registry()['sprints']] == list(range(1, len(_registry()['sprints']) + 1))
     assert [day['day'] for day in _days()] == list(range(1, len(_days()) + 1))
-    assert all(day['chapters'] and day['practice'] and day['done'] and day['focus'] for day in _days())
+    assert all(day['practice'] and day['done'] and day['focus'] for day in _days())
+    assert [len(sprint['days']) for sprint in _registry()['sprints']] == [5] * 7    # seven working weeks
+    assert all(any(day['chapters'] for day in sprint['days']) for sprint in _registry()['sprints'])
     assert all(sprint['goal'] and sprint['done'] for sprint in _registry()['sprints'])
 
 
@@ -167,6 +170,8 @@ def test_everything_the_plan_says_to_type_or_open_is_real(app):
                 ok = _is_a_command(text)
             elif text.endswith('/'):
                 ok = os.path.isdir(os.path.join(ROOT, text))
+            elif re.fullmatch(r'[A-Z][A-Z0-9_]+', text):
+                ok = text in _settings_the_system_knows()
             else:
                 ok = os.path.exists(os.path.join(ROOT, text))
             if not ok:
@@ -179,7 +184,7 @@ def test_the_contents_page_shows_every_day_with_its_chapters_and_practice(app):
     for day in _days():
         card = page.split(f'id="day-{day["day"]}"')[1].split(f'data-done="{day["day"]}"')[0]
         assert all(f'/jumpstart/{slug}/' in card for slug in day['chapters']), f"day {day['day']} lacks a chapter"
-        assert html.escape(day['done']) in card or day['done'] in card
+        assert day['done'] in html.unescape(card)
     assert 'js/jumpstart.js' in page and '`' not in page.split('js-wrap')[1].split('<script')[0]
 
 
@@ -192,9 +197,33 @@ def test_a_chapter_says_its_sprint_and_day_and_the_days_last_one_has_the_practic
             assert (f'aria-label="Day {day["day"]} practice"' in page) == (slug == day['chapters'][-1])
 
 
+def test_the_sidebar_offers_every_chapter_in_a_drop_down_per_sprint(app):
+    page = _page(app, '/jumpstart/kits/')
+    side = page.split('class="col-lg-3 js-side"')[1].split('</nav>')[0]
+    sprints = _registry()['sprints']
+    drops = re.findall(r'<details class="js-sprint"( open)?>(.*?)</details>', side, re.S)
+    assert len(drops) == len(sprints)
+    for sprint, (opened, inside) in zip(sprints, drops):
+        slugs = [slug for day in sprint['days'] for slug in day['chapters']]
+        assert re.findall(r'href="/jumpstart/([a-z-]+)/"', inside) == slugs, f"sprint {sprint['number']}"
+        assert bool(opened) == ('kits' in slugs), 'only the sprint being read starts open'
+
+
+def test_a_day_with_nothing_to_read_is_reached_from_the_plan_and_from_the_day_before(app):
+    contents, days = _page(app, '/jumpstart/'), _days()
+    for before, day in zip(days, days[1:]):
+        if day['chapters']:
+            continue
+        assert f'data-href="#day-{day["day"]}"' in contents
+        if before['chapters']:
+            page = _page(app, f'/jumpstart/{before["chapters"][-1]}/')
+            assert f'href="/jumpstart/#day-{day["day"]}"' in page
+
+
 def test_progress_is_kept_in_the_readers_browser_and_survives_blocked_storage():
     script = open(os.path.join(ROOT, 'static', 'js', 'jumpstart.js'), encoding='utf-8').read()
-    assert 'localStorage' in script and script.count('try {') >= 2 and 'fetch(' not in script
+    assert 'localStorage' in script and script.count('try {') >= 2
+    assert script.count('fetch(') == 1 and 'fetch(button.dataset.get, { credentials: "same-origin" })' in script   # only the buttons, only GET
 
 
 def _settings_the_system_knows():
@@ -289,3 +318,77 @@ def test_it_follows_the_theme_and_keeps_its_own_styles_out_of_the_way(app):
     css = open(os.path.join(ROOT, 'static', 'css', 'jumpstart.css')).read()
     assert 'var(--surface)' in css and 'var(--text)' in css
     assert not re.search(r'#(?:fff|ffffff)\b', css.split('pre.js-code')[0], re.I)     # no fixed white to clash with dark mode
+
+
+# --- interactive mode -------------------------------------------------------------------------------------------
+
+def _interactive():
+    with open(os.path.join(FOLDER, 'interactive.json'), encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def test_every_chapter_has_cards_and_challenges():
+    data = _interactive()
+    assert list(data) and set(data) == set(SLUGS), set(SLUGS) ^ set(data)
+    for slug, entry in data.items():
+        assert len(entry['cards']) == 3 and all(len(card) == 2 and all(card) for card in entry['cards']), slug
+        assert len(entry['challenges']) == 3, slug                    # the script counts three to clear a chapter
+        for challenge in entry['challenges']:
+            assert challenge['ask'] and challenge['why'], slug
+            assert len(challenge['options']) == 3 == len(set(challenge['options'])), slug
+
+
+def test_what_interactive_mode_teaches_as_right_names_real_things(app):
+    """Cards, questions, right answers and explanations; the wrong answers may be made up."""
+    served, wrong = _served(app), []
+    for slug, entry in _interactive().items():
+        words = [side for card in entry['cards'] for side in card]
+        words += [text for c in entry['challenges'] for text in (c['ask'], c['options'][0], c['why'])]
+        for text in re.findall(r'`([^`]+)`', ' '.join(words)):
+            if re.match(r'(GET|POST|PUT|DELETE) /', text):
+                ok = text in served
+            elif text.startswith('python '):
+                ok = _is_a_command(text)
+            elif re.fullmatch(r'[A-Z][A-Z0-9_]+', text):
+                ok = text in _settings_the_system_knows()
+            elif re.fullmatch(r'[\w./-]+', text) and text != '.env':      # a file or folder (.env is the installer's own)
+                ok = os.path.exists(os.path.join(ROOT, text)) or text.endswith('/')
+            else:
+                ok = True                                                   # a snippet, such as credentials: "include"
+            if not ok:
+                wrong.append(f'{slug}: {text}')
+    assert wrong == []
+
+
+def test_a_chapter_can_be_read_either_way(app):
+    for slug in SLUGS:
+        page = _page(app, f'/jumpstart/{slug}/')
+        assert 'data-mode="docs"' in page and 'data-mode="play"' in page, slug
+        assert 'class="js-play"' in page and 'class="js-docs"' in page and f'data-slug="{slug}"' in page
+        assert page.count('class="js-round"') == 3 and page.count(' data-right>') == 3
+        assert 'jumpstart-mode' in page.split('</head>')[0]          # the choice applies before the page paints
+    css = open(os.path.join(ROOT, 'static', 'css', 'jumpstart.css'), encoding='utf-8').read()
+    assert 'html[data-jsmode="play"] .js-docs { display: none; }' in css and '.js-play { display: none; }' in css
+    assert 'prefers-reduced-motion' in css
+
+
+def test_the_map_has_a_stop_and_a_mission_for_every_day(app):
+    page = _page(app, '/jumpstart/')
+    for day in _days():
+        assert f'data-node="{day["day"]}"' in page and f'data-mission="{day["day"]}"' in page
+        assert all(f'data-task="{day["day"]}:{i}"' in page for i in range(len(day['practice'])))
+
+
+def test_who_gets_in_answers_as_the_permission_check_would(app):
+    from api import jumpstart
+    access = jumpstart._access()
+    assert [rank for _, rank, _ in access['callers']] == [0, 0, 1, 2, 3]
+    assert access['levels'] == [('public', 0), ('member', 1), ('staff', 2), ('admin', 3), ('not listed', None)]
+    assert 'js-access' in _page(app, '/jumpstart/permissions/')
+
+
+def test_the_try_it_buttons_only_read(app):
+    page = _page(app, '/jumpstart/api/')
+    paths = re.findall(r'data-get="([^"]+)"', page)
+    assert paths and set(paths) <= {'/api/kit', '/api/id', '/api/user', '/api/no-such-thing'}
+    assert login(app, None).get('/api/no-such-thing').status_code == 404

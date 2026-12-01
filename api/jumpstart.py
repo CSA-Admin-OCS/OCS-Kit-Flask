@@ -1,12 +1,15 @@
 """OCS JumpStart: a guide to how the system works, from the first run to deployment.
 
-GET /jumpstart/            the plan: two sprints of five days, each with chapters to read and something to practise
+GET /jumpstart/            the onboarding plan: seven sprints of five days, each day with something to practice
 GET /jumpstart/<chapter>/  one chapter: a summary box, then the subject under topic headings
 
 It is open to anyone, like the Q&A guide (/help/): it teaches how the system works and holds no secrets. The chapters
 are templates in templates/jumpstart/, listed in order in templates/jumpstart/chapters.json (each chapter's slug is the
-name of its template), which also holds the plan: every chapter is read on exactly one day. Which days are done is kept
-in the reader's own browser (static/js/jumpstart.js). Some chapters show live facts about this backend (which features exist and are on, how many
+name of its template), which also holds the plan: every chapter is read on exactly one day, and some days (reviews, build days) have only practice. Which days are done is kept
+in the reader's own browser (static/js/jumpstart.js).
+
+Every page can be read two ways, chosen with a switch: Docs (the chapters) or Interactive (flip cards, challenges,
+missions and a map of the days, from interactive.json and the same plan). Both share the days marked done. Some chapters show live facts about this backend (which features exist and are on, how many
 requests each serves, how the permission levels split them), so the tables cannot go stale. tests/test_jumpstart.py
 checks that every file, route, setting and command the chapters name really exists.
 """
@@ -50,6 +53,25 @@ def _registry():
     return data['sprints'], chapters
 
 
+def _interactive():
+    """Interactive mode's cards and challenges for each chapter, from interactive.json."""
+    with open(os.path.join(_FOLDER, 'interactive.json'), encoding='utf-8') as fh:
+        data = json.load(fh)
+    return {slug: {'widget': entry.get('widget'),
+                   'cards': [[_with_code(side) for side in card] for card in entry['cards']],
+                   'challenges': [{'ask': _with_code(c['ask']), 'why': _with_code(c['why']),
+                                   'options': [_with_code(option) for option in c['options']]} for c in entry['challenges']]}
+            for slug, entry in data.items()}
+
+
+def _access():
+    """The callers and levels of the "who gets in" toy, ranked the way the permission check ranks them."""
+    callers = [('Visitor (not signed in)', 0, False)]
+    callers += [(f'Account at L{tier}', roles.TIER_COUNT - tier, True) for tier in range(roles.TIER_COUNT, 0, -1)]
+    levels = [(level, permissions.RANK[level]) for level in permissions.LEVELS] + [('not listed', None)]
+    return {'callers': callers, 'levels': levels}
+
+
 def _facts():
     """Live facts about this backend, for the tables in the chapters."""
     catalog = features.load_catalog()
@@ -89,7 +111,7 @@ def _facts():
 def _render(template, chapter=None):
     sprints, chapters = _registry()
     index = next((i for i, c in enumerate(chapters) if chapter and c['slug'] == chapter), None)
-    return render_template(template, sprints=sprints, chapters=chapters, facts=_facts(),
+    return render_template(template, sprints=sprints, chapters=chapters, facts=_facts(), interactive=_interactive(), access=_access(),
                            chapters_by_slug={c['slug']: c for c in chapters},
                            current=chapters[index] if index is not None else None,
                            previous=chapters[index - 1] if index else None,

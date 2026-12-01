@@ -31,7 +31,8 @@ A new release no longer means rebuilding the database and losing your settings.
 
 - Database migrations, and `scripts/db_upgrade.py` to apply them without losing data. A backup is taken first when tables change. See [Upgrading](README.md#upgrading).
 - This changelog, also shown on your site at `/changelog/`.
-- OCS JumpStart is planned as two sprints over ten days, with daily practice and progress tracking.
+- OCS JumpStart is a seven-sprint onboarding program with 30 chapters, daily practice and progress tracking.
+- A Docs or Interactive switch in JumpStart: flip cards, challenges, missions and a map of the days.
 
 ### Changed
 
@@ -55,7 +56,7 @@ Areas: Documentation, Interface
 
 ### Added
 
-- OCS JumpStart at `/jumpstart/`, an 18-chapter guide to how the backend works.
+- OCS JumpStart at `/jumpstart/`, a guide to how the backend works.
 
 ### Fixed
 
