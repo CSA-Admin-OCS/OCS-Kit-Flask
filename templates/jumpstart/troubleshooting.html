@@ -36,6 +36,21 @@ Remember a refusal such as a 401 also carries the headers, so a CORS error after
 {% endcall %}
 
 {{ topic("Starting up") }}
+{% call section("The log says UPGRADE REFUSED") %}
+<p>The database was left as safe as it was found, and the rest of the message states the reason:</p>
+<ul>
+    <li><b>It does not match what the backend expects:</b> the listed columns are missing or in the way. Nothing was changed. Compare the database with the models, or restore the one that belongs to this installation.</li>
+    <li><b>A backup could not be made:</b> take one, then set <code class="env">ALLOW_NO_BACKUP</code>=true for that one start.</li>
+    <li><b>An upgrade failed, or an earlier one did:</b> restore the backup the message names, delete <code>instance/backups/UPGRADE_FAILED</code>, and upgrade again.</li>
+    <li><b>The database is newer than the code:</b> run the newer release, or restore a backup from before it.</li>
+    <li><b>The database could not be used:</b> it is unreachable, does not exist, or the account lacks permission. The message gives the reason. In Docker the container restarts and tries again.</li>
+</ul>
+{% endcall %}
+
+{% call section("The log says the database is behind this code") %}
+<p>The code was updated without upgrading the database. Run <code class="cmd">python scripts/db_upgrade.py</code> and restart. Docker does this itself.</p>
+{% endcall %}
+
 {% call section("Refusal to start in production") %}
 <p>With <code class="env">IS_PRODUCTION</code>=true it needs <code class="env">SECRET_KEY</code>, <code class="env">ADMIN_PASSWORD</code> and <code class="env">DEFAULT_PASSWORD</code>, and says which one is missing. Every password must also follow the rule: 8 or more characters with an uppercase letter, a lowercase letter, a number and one of
 <code>` ~ ! @ # $ % ^ &amp; * ( )</code>. An unknown <code>KIT</code> or <code>FEATURES</code> id also stops it, with the list of valid ones, and so does a malformed pattern in <code>CORS_ORIGINS</code>.</p>

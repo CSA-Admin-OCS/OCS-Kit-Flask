@@ -16,7 +16,7 @@ python scripts/db_init.py         # creates the tables and one account per role
 python main.py                    # http://localhost:8587{% endcall %}
 <p>Python 3.10 or newer is needed. In development an unset password is <code>123Qwerty!</code> and an unset <code class="env">SECRET_KEY</code> becomes a random one, so every account is signed out
 at each restart; set a fixed one in <code class="file">.env</code> to stay signed in. <code class="cmd">python scripts/db_init.py</code> drops every table first and asks before doing so; on a
-folder with no database it has nothing to drop.</p>
+folder with no database it has nothing to drop. After updating the code later, run <code class="cmd">python scripts/db_upgrade.py</code> instead, which keeps the data.</p>
 <p><b>Restart after changing Python code.</b> The development server does not reload itself, so a page can show new template changes with old route code until it is restarted.</p>
 {% endcall %}
 

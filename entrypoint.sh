@@ -1,7 +1,8 @@
 #!/bin/sh
 # Container entrypoint: initialize the database on first boot, then start gunicorn.
 #
-#   DB_INIT=true  force a (destructive) re-initialization of the database on boot
+#   DB_INIT=true          force a (destructive) re-initialization of the database on boot
+#   ALLOW_NO_BACKUP=true  let an upgrade (or re-initialization) go on when no backup can be made
 #
 # With the default SQLite database, initialization runs automatically when
 # instance/volumes/user_management.db does not exist yet. With MySQL (DB_ENDPOINT set),
@@ -35,5 +36,9 @@ if [ "$DB_INIT" = "true" ] || { [ -z "$DB_ENDPOINT" ] && [ ! -f "$DB_FILE" ]; };
     echo "Initializing database..."
     FORCE_YES=true python scripts/db_init.py
 fi
+
+# Bring an existing database up to this image's tables, once, before any worker starts. It keeps the data and does
+# nothing when there is nothing to do; if it cannot do it safely, the container stops here and the log says why.
+python scripts/db_upgrade.py
 
 exec gunicorn main:app "$@"

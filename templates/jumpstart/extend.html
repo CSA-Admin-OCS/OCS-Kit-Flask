@@ -48,7 +48,8 @@ people's data. If the right level is not yet known, <code>unreviewed</code> keep
 {{ topic("Other additions") }}
 {% call section("Adding a database table") %}
 <p>Write the model in <code class="file">model/</code> and list its module under the feature's <code>flask.models</code> in the catalog, so it is always imported and its table always exists. If the data should survive a migration, add it to the migrated set in
-<code class="file">api/data_export_import_api.py</code> and both transfer scripts. Remember there are no migration files: on a server that holds data, a schema change goes through export, <code>db_init.py</code> and restore (see {{ ref('data') }}).</p>
+<code class="file">api/data_export_import_api.py</code> and both transfer scripts. </p>
+<p>Then write the migration, so that servers with data receive the change: <code class="cmd">python scripts/db_upgrade.py new "what changed"</code>. Read the file it writes in <code class="file">migrations/versions/</code> before committing it, because a renamed column appears as one dropped and one added, which would lose its data. A column added to a table that has rows must allow empty values or carry a server default. A test fails while the models and the migrations disagree (see {{ ref('data') }}).</p>
 {% endcall %}
 
 {% call section("Adding a setting") %}

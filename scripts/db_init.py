@@ -23,60 +23,16 @@ General Process outline:
 
 """
 import shutil
-import subprocess
 import sys
 import os
-from datetime import datetime
 
 # Add the directory containing main.py to the Python path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # Import application object
+from __init__ import app
+app.config['SKIP_DATABASE_VERSION_CHECK'] = True   # main.py: no 'database is behind' warning, this rebuilds it
+import db_schema
 from main import app, db, seed_data
-
-BACKUP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'instance', 'backups'))
-
-
-def backup_mysql_database():
-    """mysqldump the production database before it is dropped.
-
-    Returns the dump path, or None if the dump could not be taken. This step
-    used to print "Backup not supported for production database" and continue
-    straight into drop_all(), leaving no rollback point at all.
-    """
-    if shutil.which('mysqldump') is None:
-        print("ERROR: mysqldump not found on PATH; cannot back up MySQL.")
-        return None
-
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    db_name = app.config['SQLALCHEMY_DATABASE_NAME']
-    dump_path = os.path.join(BACKUP_DIR, f"{db_name}_{timestamp}.sql")
-
-    cmd = [
-        'mysqldump',
-        f"--host={app.config['DB_ENDPOINT']}",
-        '--port=3306',
-        f"--user={app.config['DB_USERNAME']}",
-        '--single-transaction', '--routines', '--triggers',
-        db_name,
-    ]
-    env = dict(os.environ, MYSQL_PWD=app.config['DB_PASSWORD'])
-
-    print(f"Backing up MySQL database to {dump_path} ...")
-    with open(dump_path, 'w') as out:
-        result = subprocess.run(cmd, stdout=out, stderr=subprocess.PIPE, env=env)
-
-    if result.returncode != 0:
-        print(f"ERROR: mysqldump failed: {result.stderr.decode(errors='replace').strip()[:400]}")
-        if os.path.exists(dump_path):
-            os.remove(dump_path)
-        return None
-
-    size = os.path.getsize(dump_path)
-    print(f"MySQL database backed up to {dump_path} ({size} bytes)")
-    print(f"Roll back with: mysql -h {app.config['DB_ENDPOINT']} "
-          f"-u {app.config['DB_USERNAME']} -p {db_name} < {dump_path}")
-    return dump_path
 
 
 # Backup the old database
@@ -90,7 +46,7 @@ def backup_database(db_uri, backup_uri):
         return True
 
     # No backup_uri means production MySQL.
-    return backup_mysql_database() is not None
+    return db_schema.backup_mysql(db.engine.url) is not None
 
 # Main extraction and loading process
 def main():
@@ -103,8 +59,7 @@ def main():
             inspector = db.inspect(db.engine)
             # main.py creates the (empty) feature override, kit and permission tables on import; they
             # alone do not mean there is data to lose.
-            tables = [t for t in inspector.get_table_names() if t not in ('feature_override', 'feature_audit', 'kit_setting',
-                                                                                  'permission_override', 'permission_audit', 'cors_setting', 'cors_audit', 'role_setting', 'role_audit')]
+            tables = [t for t in inspector.get_table_names() if t not in db_schema.SELF_CREATED + ('alembic_version',)]
             
             if tables:
                 print("Warning, you are about to lose all data in the database!")
@@ -116,16 +71,17 @@ def main():
                 if response.lower() != 'y':
                     print("Exiting without making changes.")
                     sys.exit(0)
-                    
-            # Backup the old database
-            backed_up = backup_database(
-                app.config['SQLALCHEMY_DATABASE_URI'],
-                app.config['SQLALCHEMY_BACKUP_URI'],
-            )
-            if not backed_up and os.getenv('ALLOW_NO_BACKUP') != 'true':
-                print("\nRefusing to drop the database without a rollback point.")
-                print("Fix the backup above, or set ALLOW_NO_BACKUP=true to override.")
-                sys.exit(1)
+
+                # Backup the old database. Only when it has data: demanding a backup of an empty one stopped the
+                # first start with MySQL in Docker, whose image has no mysqldump.
+                backed_up = backup_database(
+                    app.config['SQLALCHEMY_DATABASE_URI'],
+                    app.config['SQLALCHEMY_BACKUP_URI'],
+                )
+                if not backed_up and os.getenv('ALLOW_NO_BACKUP') != 'true':
+                    print("\nRefusing to drop the database without a rollback point.")
+                    print("Fix the backup above, or set ALLOW_NO_BACKUP=true to override.")
+                    sys.exit(1)
 
         except Exception as e:
             print(f"An error occurred: {e}")
@@ -154,6 +110,7 @@ def main():
             # migration. Only the seed data below depends on the kit.
             db.create_all()
             print("All tables created.")
+            db_schema.stamp(db.engine)   # these tables are the newest version: later releases upgrade from here
             
             # Seed data for enabled features only (kits/catalog.json 'seed' entries)
             import features
