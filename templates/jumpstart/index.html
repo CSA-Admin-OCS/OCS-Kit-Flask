@@ -15,7 +15,7 @@
             <h1 class="display-6"><strong>OCS JumpStart</strong></h1>
             <p class="lead mb-3">How the OCS-in-a-Kit backend works, from the first run to deployment: {{ chapters|length }} chapters in {{ sprints|length }} sprints over {{ days|length }} days.</p>
             <p class="mb-3 js-docs">Each day has chapters to read, something to practice and a check that shows it is done. Mark a day done to move on; the marks are kept in this browser only. A reader with a specific need may go directly to any chapter.</p>
-            <p class="mb-3 js-play">Flip cards, beat challenges and run missions. Every day is a stop on the map: pick one and play. Progress is kept in this browser only.</p>
+            <p class="mb-3 js-play">Seven sprints. In each chapter, flip the cards and take the quiz; score 100% and the day's mission unlocks. Progress is kept in this browser only, separately from Docs mode.</p>
             <div class="js-docs">
             <p class="js-today mb-3" id="js-today" hidden></p>
             <a class="btn btn-primary me-2" id="js-start" href="{{ url_for('jumpstart.chapter', chapter=chapters[0].slug) }}">Begin Day 1</a>

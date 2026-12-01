@@ -15,6 +15,7 @@ checks that every file, route, setting and command the chapters name really exis
 """
 import json
 import os
+import random
 import re
 from collections import Counter
 
@@ -44,23 +45,43 @@ def _registry():
     chapters = [{**chapter, 'number': number} for number, chapter in enumerate(data['chapters'], start=1)]
     by_slug = {chapter['slug']: chapter for chapter in chapters}
     for sprint in data['sprints']:
+        read = []   # the sprint's chapters so far
         for day in sprint['days']:
             day['sprint'] = sprint['number']
             day['practice'] = [_with_code(line) for line in day['practice']]
             day['chapters'] = [by_slug[slug] for slug in day['chapters']]
             for chapter in day['chapters']:
                 chapter['plan'] = day
+            read += day['chapters']
+            # Interactive mode: the quizzes to score 100% on before the day's mission opens. A day with nothing to
+            # read (a review, a build day) asks for everything the sprint has covered.
+            day['requires'] = day['chapters'] or list(read)
+        sprint['chapters'] = read
     return data['sprints'], chapters
 
 
+def _questions(slug, challenges, title):
+    """A chapter's challenges as the MCQ runner's questions (static/js/mcq-runner.js): plain text, with the choices
+    mixed. interactive.json lists the right one first; the order is mixed the same way every time, because the runner
+    remembers a reader's pick by its position."""
+    questions = []
+    for number, challenge in enumerate(challenges):
+        choices = [option.replace('`', '') for option in challenge['options']]
+        right = choices[0]
+        random.Random(f'{slug}:{number}').shuffle(choices)
+        questions.append({'q': challenge['ask'].replace('`', ''), 'choices': choices, 'answer': choices.index(right),
+                          'why': challenge['why'].replace('`', ''), 'ref': f'"{title}" in Docs mode'})
+    return questions
+
+
 def _interactive():
-    """Interactive mode's cards and challenges for each chapter, from interactive.json."""
+    """Interactive mode's cards and quiz for each chapter, from interactive.json."""
     with open(os.path.join(_FOLDER, 'interactive.json'), encoding='utf-8') as fh:
         data = json.load(fh)
+    titles = {chapter['slug']: chapter['title'] for chapter in _registry()[1]}
     return {slug: {'widget': entry.get('widget'),
                    'cards': [[_with_code(side) for side in card] for card in entry['cards']],
-                   'challenges': [{'ask': _with_code(c['ask']), 'why': _with_code(c['why']),
-                                   'options': [_with_code(option) for option in c['options']]} for c in entry['challenges']]}
+                   'mcq': _questions(slug, entry['challenges'], titles[slug])}
             for slug, entry in data.items()}
 
 

@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+from html.parser import HTMLParser
 
 import pytest
 
@@ -12,7 +13,7 @@ from conftest import ADMIN, ROOT, login
 
 FOLDER = os.path.join(ROOT, 'templates', 'jumpstart')
 NOT_CHAPTERS = {'layout.html', 'macros.html', 'index.html',
-                'early.html', 'hud.html', 'mission.html', 'mode.html', 'play.html', 'quest.html'}
+                'early.html', 'hud.html', 'mission.html', 'mode.html', 'play.html', 'quest.html', 'sprintbar.html'}
 
 
 def _registry():
@@ -365,7 +366,8 @@ def test_a_chapter_can_be_read_either_way(app):
         page = _page(app, f'/jumpstart/{slug}/')
         assert 'data-mode="docs"' in page and 'data-mode="play"' in page, slug
         assert 'class="js-play"' in page and 'class="js-docs"' in page and f'data-slug="{slug}"' in page
-        assert page.count('class="js-round"') == 3 and page.count(' data-right>') == 3
+        assert 'class="js-widget mcq-runner-container"' in page and f'data-storage-key="jumpstart-mcq-{slug}"' in page
+        assert 'js/jumpstart-quiz.js' in page and 'data-right' not in page
         assert 'jumpstart-mode' in page.split('</head>')[0]          # the choice applies before the page paints
     css = open(os.path.join(ROOT, 'static', 'css', 'jumpstart.css'), encoding='utf-8').read()
     assert 'html[data-jsmode="play"] .js-docs { display: none; }' in css and '.js-play { display: none; }' in css
@@ -392,3 +394,88 @@ def test_the_try_it_buttons_only_read(app):
     paths = re.findall(r'data-get="([^"]+)"', page)
     assert paths and set(paths) <= {'/api/kit', '/api/id', '/api/user', '/api/no-such-thing'}
     assert login(app, None).get('/api/no-such-thing').status_code == 404
+
+
+# --- the quiz (the Pages MCQ runner) and the missions it unlocks ----------------------------------------------------
+
+def _questions_on(app, slug):
+    page = _page(app, f'/jumpstart/{slug}/')
+    return json.loads(page.split('data-mcq-questions>')[1].split('</script>')[0])
+
+
+def test_each_chapter_quiz_is_in_the_runners_shape_and_marks_the_right_choice(app):
+    positions = []
+    for slug, entry in _interactive().items():
+        questions = _questions_on(app, slug)
+        assert len(questions) == 3, slug
+        for asked, challenge in zip(questions, entry['challenges']):
+            assert set(asked) == {'q', 'choices', 'answer', 'why', 'ref'} and 2 <= len(asked['choices']) <= 4   # A to D
+            assert asked['choices'][asked['answer']] == challenge['options'][0].replace('`', ''), slug
+            assert '`' not in json.dumps(asked)                       # the runner shows plain text
+            positions.append(asked['answer'])
+    counts = [positions.count(i) for i in range(3)]
+    assert min(counts) > len(positions) / 5, f'the right answer is too often in one place: {counts}'
+    assert _questions_on(app, SLUGS[0]) == _questions_on(app, SLUGS[0])    # a saved pick is a position: keep them still
+
+
+def test_a_mission_opens_on_the_quizzes_of_its_day_or_of_the_sprint_so_far(app):
+    page = _page(app, '/jumpstart/')
+    for sprint in _registry()['sprints']:
+        read = []
+        for day in sprint['days']:
+            read += day['chapters']
+            wanted = day['chapters'] or read
+            requires = page.split(f'data-mission="{day["day"]}" data-requires="')[1].split('"')[0].split()
+            assert requires == wanted and wanted, f"day {day['day']}"
+
+
+def test_interactive_mode_is_laid_out_sprint_by_sprint(app):
+    page = _page(app, '/jumpstart/')
+    sprints = _registry()['sprints']
+    assert page.count('data-sprint-tab="') == len(sprints) == page.count('data-sprint-panel="')
+    for sprint in sprints:
+        panel = page.split(f'data-sprint-panel="{sprint["number"]}"')[1].split('</section>')[0]
+        assert re.findall(r'data-node="(\d+)"', panel) == [str(day['day']) for day in sprint['days']]
+        assert f'data-sprint-stats="{sprint["number"]}"' in panel
+    chapter = _page(app, '/jumpstart/kits/')
+    assert 'Sprint 3: Shape the product</strong>' in chapter and 'data-sprint-stats="3"' in chapter
+
+
+def _inside(page, wanted):
+    """Everything (tags and attributes) inside the elements that have the class `wanted`."""
+    void = {'area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr'}
+    found, depth = [], [0]
+
+    class Collect(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            if depth[0]:
+                found.append(self.get_starttag_text())
+                depth[0] += tag not in void
+            elif wanted in (dict(attrs).get('class') or '').split() and tag not in void:
+                depth[0] = 1
+
+        def handle_endtag(self, tag):
+            if depth[0] and tag not in void:
+                depth[0] -= 1
+
+        def handle_data(self, data):
+            if depth[0]:
+                found.append(data)
+
+    Collect().feed(page)
+    return ''.join(found)
+
+
+def test_docs_mode_has_no_quiz_and_no_locks(app):
+    for url in ('/jumpstart/', '/jumpstart/first-day/'):
+        page = _page(app, url)
+        docs = _inside(page, 'js-docs')
+        assert docs and 'mcq' not in docs and 'data-requires' not in docs and 'data-task' not in docs
+
+
+def test_the_runner_is_the_pages_one_and_is_credited():
+    with open(os.path.join(ROOT, 'static', 'js', 'mcq-runner.js'), encoding='utf-8') as fh:
+        runner = fh.read()
+    assert 'Open-Coding-Society/pages' in runner and 'MIT License' in runner
+    assert 'export function mountMcqRunner(' in runner and 'export function scoreMcq(' in runner
+    assert 'jumpstart' not in runner.split('*/', 1)[1].lower()     # unchanged below the note: JumpStart code is elsewhere

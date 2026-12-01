@@ -1,9 +1,15 @@
-{# The plan in interactive mode: a map with a stop for every day. #}
+{# The plan in Interactive mode, one sprint at a time: its progress and a stop for each of its days. #}
 {% include "jumpstart/hud.html" %}
-<div class="progress js-xp mb-3"><div class="progress-bar" role="progressbar" data-hud="bar"></div></div>
+<div class="js-tabs" role="tablist" aria-label="Sprints">
+    {% for sprint in sprints %}
+    <button type="button" role="tab" class="js-tab" id="tab-{{ sprint.number }}" data-sprint-tab="{{ sprint.number }}" aria-controls="level-{{ sprint.number }}" aria-selected="false">Sprint {{ sprint.number }} <span data-badge="{{ sprint.number }}"></span></button>
+    {% endfor %}
+</div>
 {% for sprint in sprints %}
-<section class="js-level" data-level="{{ sprint.number }}">
-    <h2><span class="js-badge" data-badge="{{ sprint.number }}">&#128274;</span> Level {{ sprint.number }}: {{ sprint.name }}</h2>
+<section class="js-level" id="level-{{ sprint.number }}" role="tabpanel" aria-labelledby="tab-{{ sprint.number }}" data-sprint-panel="{{ sprint.number }}" hidden>
+    <h2>Sprint {{ sprint.number }}: {{ sprint.name }}</h2>
+    <p class="mb-2">{{ sprint.goal }}</p>
+    {% include "jumpstart/sprintbar.html" %}
     <div class="js-path">
         {% for day in sprint.days %}
         <button type="button" class="js-node" data-node="{{ day.day }}" aria-expanded="false" aria-controls="stop-{{ day.day }}">

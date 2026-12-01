@@ -1,8 +1,8 @@
-{# The score line of interactive mode; static/js/jumpstart.js fills it in. #}
-<div class="js-hud" data-chapters="{{ chapters|length }}" data-days="{{ sprints|sum(attribute='days', start=[])|length }}">
+{# The score line of Interactive mode; static/js/jumpstart.js fills it in. #}
+<div class="js-hud">
     <span class="js-stat">&#11088; <b data-hud="points">0</b> points</span>
     <span class="js-stat">&#127894; <b data-hud="rank">Newcomer</b></span>
-    <span class="js-stat">&#128216; <b data-hud="cleared">0</b> of {{ chapters|length }} chapters cleared</span>
-    <span class="js-stat">&#128197; <b data-hud="days">0</b> days done</span>
+    <span class="js-stat">&#127919; <b data-hud="passed">0</b> of {{ chapters|length }} quizzes at 100%</span>
+    <span class="js-stat">&#128640; <b data-hud="missions">0</b> of {{ sprints|sum(attribute='days', start=[])|length }} missions done</span>
     <button type="button" class="btn btn-sm btn-link js-reset">Start over</button>
 </div>
