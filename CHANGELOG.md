@@ -6,12 +6,29 @@ All notable changes to the OCS-in-a-Kit backend, newest first. Dates are year-mo
 
 Back up `./instance` and your MySQL database, then:
 
+- Read the security fix of 2026-12-01 below, and change your secrets if it applies to you.
 - Install the requirements again, or rebuild the images.
 - Run `python scripts/db_upgrade.py` if you do not use Docker. Docker does it at start.
 - Add any routes of your own to [`permissions.json`](permissions.json).
 - Check anything that calls the API against the entries marked **Breaking** below.
 
 [Compare v0.2.0 with the latest code](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...main)
+
+## Unreleased · 2026-12-01 · Security fix for account pictures
+
+Areas: Security, API
+
+**Update as soon as you can.** An account could reach files outside the uploads folder, including files that hold secrets. All earlier versions are affected.
+
+### Security
+
+- Usernames and picture filenames can no longer lead outside the uploads folder, including values already stored.
+- If people you do not trust could sign up or sign in, assume secrets may have been read: change `SECRET_KEY`, the database password, API keys and account passwords.
+- An account whose username or picture name contains a slash is a sign of an attempt. Finding none does not prove there was none.
+
+### Changed
+
+- **Breaking:** A username cannot contain a slash, a backslash or control characters, or be `.`, `..` or `default`. A picture is named by its filename alone. Either is refused with 400.
 
 ## Unreleased · 2026-11-30 · Public events for Vanilla and Business
 

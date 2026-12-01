@@ -48,6 +48,7 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
     <tr><td><code class="file">tests/test_jumpstart.py</code></td><td>this guide, and that it is true</td></tr>
     <tr><td><code class="file">tests/test_kit_admin.py</code></td><td>the feature-management API, setup guides that never leak secrets, role labels per kit</td></tr>
     <tr><td><code class="file">tests/test_changelog.py</code></td><td>the Changelog page shows every line of <code class="file">CHANGELOG.md</code>, and the Docker image includes the file</td></tr>
+    <tr><td><code class="file">tests/test_upload_paths.py</code></td><td>no username or picture name can read, write, move or delete anything outside the uploads folder</td></tr>
     <tr><td><code class="file">tests/test_upgrade.py</code></td><td>upgrading a database without losing it, refusals, backups, a migration that fails partway, and that the migrations match the models</td></tr>
     <tr><td><code class="file">tests/test_kit_switch.py</code></td><td>switching kits at runtime, precedence, degraded mode, that accounts are never touched</td></tr>
     <tr><td><code class="file">tests/test_logo.py</code></td><td>the logo files, the favicon, the banner for each theme</td></tr>

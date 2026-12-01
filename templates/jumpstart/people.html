@@ -15,6 +15,7 @@ Accounts belong to an organization, can be placed in <b>sections</b> (groups an 
     <tr><td>In bulk, <code class="route">POST /api/users</code></td><td>admin only; every account gets <code class="env">DEFAULT_PASSWORD</code>, whatever the list says, and the answer lists the ones that failed</td></tr>
 </table>
 <p><b>A setting that changes sign-up:</b> when <code class="env">GITHUB_TOKEN</code> is set, a new username must be an existing GitHub account, both at sign-up and when a username is changed. Guest accounts skip the check. Leave the token unset if accounts are not tied to GitHub.</p>
+<p>A username cannot contain <code>/</code>, <code>\</code> or control characters, or be <code>.</code>, <code>..</code> or <code>default</code>, because it names the account's picture folder.</p>
 {% endcall %}
 
 {% call section("Listing and changing accounts") %}

@@ -11,6 +11,7 @@ import json
 
 from __init__ import app, db
 from model.github import GitHubUser
+from model.pfp import SHARED_FOLDER, is_plain_name, picture_path  # names that end up in file paths
 import roles
 
 """ Password Rule """
@@ -20,6 +21,20 @@ import roles
 # uppercase letter, a lowercase letter, a number, and one of ` ~ ! @ # $ % ^ & * ( )
 PASSWORD_RULE = 'Password needs 8+ characters with an uppercase letter, a lowercase letter, a number, and one of ` ~ ! @ # $ % ^ & * ( )'
 _PASSWORD_CHECKS = (r'[A-Z]', r'[a-z]', r'[0-9]', r'[`~!@#$%^&*()]')
+
+
+class UnsafeNameError(BadRequest):
+    """Raised by the model for a username or picture filename that is not a plain name. It is a 400."""
+
+
+def _check_uid(uid):
+    if not is_plain_name(uid) or uid.casefold() == SHARED_FOLDER:
+        raise UnsafeNameError('A username cannot contain / or \\ or control characters, or be ".", ".." or "default".')
+
+
+def _check_pfp(pfp):
+    if pfp not in (None, '') and not is_plain_name(pfp):
+        raise UnsafeNameError('A picture must be named by its filename alone, without a folder.')
 
 
 class WeakPasswordError(BadRequest):
@@ -206,6 +221,8 @@ class User(db.Model, UserMixin):
                                overlaps="user_personas_rel,persona,users")
     
     def __init__(self, name, uid, password=app.config["DEFAULT_PASSWORD"], role=None, pfp='', grade_data=None, ap_exam=None, organization="Unknown", sid=None, classes=None, game_profile=None):
+        _check_uid(uid)
+        _check_pfp(pfp)
         self._name = name
         self._uid = uid
         self._email = "?"
@@ -543,6 +560,11 @@ class User(db.Model, UserMixin):
         ap_exam = inputs.get("ap_exam", None)
         class_list = inputs.get("class", None) or inputs.get("_class", None)
         organization = pick_organization(inputs)
+        # Names that go into file paths are checked before anything changes. One already stored may be repeated.
+        if uid and uid != self._uid:
+            _check_uid(uid)
+        if pfp is not None and pfp != self._pfp:
+            _check_pfp(pfp)
         # States before update
 
         # Password goes first: if the model rejects it, nothing else has changed yet.
@@ -602,10 +624,10 @@ class User(db.Model, UserMixin):
     def save_pfp(self, image_data, filename):
         """For saving profile picture."""
         try:
-            user_dir = os.path.join(app.config['UPLOAD_FOLDER'], self.uid)
-            if not os.path.exists(user_dir):
-                os.makedirs(user_dir)
-            file_path = os.path.join(user_dir, filename)
+            user_dir, file_path = picture_path(self.uid), picture_path(self.uid, filename)
+            if user_dir is None or file_path is None:
+                raise UnsafeNameError('This account cannot have a picture file.')
+            os.makedirs(user_dir, exist_ok=True)
             with open(file_path, 'wb') as img_file:
                 img_file.write(image_data)
             self.update({"pfp": filename})
@@ -742,15 +764,15 @@ class User(db.Model, UserMixin):
         old_uid = self._uid
         # Update the UID if a new one is provided
         if new_uid and new_uid != self._uid:
+            _check_uid(new_uid)
             self._uid = new_uid
             # Commit the UID change to the database
             db.session.commit()
 
         # If the UID has changed, update the directory name
         if old_uid != self._uid:
-            old_path = os.path.join(current_app.config['UPLOAD_FOLDER'], old_uid)
-            new_path = os.path.join(current_app.config['UPLOAD_FOLDER'], self._uid)
-            if os.path.exists(old_path):
+            old_path, new_path = picture_path(old_uid), picture_path(self._uid)
+            if old_path and new_path and os.path.exists(old_path):
                 os.rename(old_path, new_path)
 
 """Database Creation and Testing """
