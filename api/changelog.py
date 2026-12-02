@@ -47,7 +47,8 @@ def _section(heading, links):
     """What a '## ' heading starts: a release (version, date, title) or a note."""
     parts = heading.split(' · ')
     version, date, title = parts if len(parts) == 3 else (None, None, heading)
-    anchor = date or re.sub(r'[^a-z0-9]+', '-', heading.lower()).strip('-')
+    # the date and the title: a day can have several entries, and a link keeps working when another is added
+    anchor = re.sub(r'[^a-z0-9]+', '-', f'{date or ""} {title}'.lower()).strip('-')
     return {'id': anchor, 'version': version, 'date': date, 'title': Markup(_inline(title, links)),
             'areas': [], 'breaking': 0, 'body': []}
 

@@ -1,0 +1,63 @@
+{# A chapter in Interactive mode: flip the ideas, try something, pass the quiz, then the day's mission. #}
+{% set play = interactive[current.slug] %}
+{% set day = current.plan %}
+{% set sprint = sprints|selectattr("number", "equalto", day.sprint)|first %}
+{% include "jumpstart/hud.html" %}
+
+<div class="js-banner">
+    <p class="mb-1"><strong>Sprint {{ sprint.number }}: {{ sprint.name }}</strong> &middot; Day {{ day.day }}</p>
+    {% include "jumpstart/sprintbar.html" %}
+</div>
+
+<h2 class="js-play-title">&#128161; Tap to flip</h2>
+<div class="js-cards">
+    {% for front, back in play.cards %}
+    <button type="button" class="js-card-flip" aria-pressed="false">
+        <span class="js-face js-front">{{ front }}</span>
+        <span class="js-face js-back">{{ back }}</span>
+    </button>
+    {% endfor %}
+</div>
+
+{% if play.widget == 'access' %}
+<h2 class="js-play-title">&#128682; Who gets in?</h2>
+<div class="js-widget js-access">
+    <p class="js-label">The caller</p>
+    <div class="js-choices" data-pick="caller">
+        {% for name, rank, signed in access.callers %}<button type="button" class="js-chip" data-rank="{{ rank }}" data-signed="{{ 1 if signed else 0 }}">{{ name }}</button>{% endfor %}
+    </div>
+    <p class="js-label">The request needs</p>
+    <div class="js-choices" data-pick="level">
+        {% for name, rank in access.levels %}<button type="button" class="js-chip" data-rank="{{ '' if rank is none else rank }}">{{ name }}</button>{% endfor %}
+    </div>
+    <p class="js-verdict" role="status">Pick one of each.</p>
+</div>
+{% elif play.widget == 'live' %}
+<h2 class="js-play-title">&#128225; Try it for real</h2>
+<div class="js-widget js-live">
+    <p>Send a harmless request from this browser, as whoever is signed in here, and see what this backend answers.</p>
+    <div class="js-choices">
+        {% for path in ['/api/kit', '/api/id', '/api/user', '/api/no-such-thing'] %}<button type="button" class="js-chip" data-get="{{ path }}">GET {{ path }}</button>{% endfor %}
+    </div>
+    <p class="js-verdict" role="status">Nothing sent yet.</p>
+</div>
+{% endif %}
+
+<h2 class="js-play-title">&#127919; Quiz: score 100% to unlock the mission</h2>
+{# the MCQ runner (static/js/mcq-runner.js), mounted by static/js/jumpstart-quiz.js #}
+<div class="js-widget mcq-runner-container" id="quiz-{{ current.slug }}" data-slug="{{ current.slug }}" data-storage-key="jumpstart-mcq-{{ current.slug }}" data-bundled="false">
+    <section data-mcq-root></section>
+    <script type="application/json" data-mcq-questions>{{ play.mcq|tojson }}</script>
+</div>
+<div class="js-passed" data-passed-for="{{ current.slug }}" hidden>
+    <p class="js-big">&#127942; 100%! Quiz passed.</p>
+    {% if following and following.plan.day == day.day %}<a class="btn btn-primary btn-sm" href="{{ url_for('jumpstart.chapter', chapter=following.slug) }}">Next quiz: {{ following.title }} &rarr;</a>{% endif %}
+</div>
+
+{% if current.slug == day.chapters[-1].slug %}
+{% include "jumpstart/mission.html" %}
+{% else %}
+<p class="text-muted mt-3">The Day {{ day.day }} mission comes after <a href="{{ url_for('jumpstart.chapter', chapter=day.chapters[-1].slug) }}">{{ day.chapters[-1].title }}</a>.</p>
+{% endif %}
+
+<p class="mt-3"><button type="button" class="btn btn-sm btn-link p-0" data-mode="docs">Want the detail? Read this chapter in Docs mode.</button></p>

@@ -29,16 +29,29 @@ def test_anyone_can_read_it_and_every_entry_is_there_with_its_date(app):
     page = _page(app)
     releases = _releases()
     assert len(releases) >= 3
-    positions = [page.index(f'<h2 id="{date}">') for _, date, _ in releases]
+    anchors = re.findall(r'<h2 id="([^"]+)">', page)
+    assert len(anchors) == len(set(anchors)), 'two entries share a link'
+    positions = [page.index(f'>{title}<a class="cl-anchor"') for _, _, title in releases if '`' not in title]
     assert positions == sorted(positions)
-    assert all(f'<time datetime="{date}">' in page and f'href="#{date}"' in page for _, date, _ in releases)
+    for _, date, _ in releases:
+        assert f'<time datetime="{date}">' in page and any(anchor.startswith(date) for anchor in anchors)
     assert '<title>' in page and 'Changelog' in page.split('</title>')[0]
+
+
+def test_the_jump_buttons_go_to_each_days_first_entry_newest_first(app):
+    page = _page(app)
+    buttons = re.findall(r'href="#([^"]+)">(\d{4}-\d\d-\d\d)</a>', page.split('class="cl-jump')[1].split('</nav>')[0])
+    anchors = re.findall(r'<h2 id="([^"]+)">', page)
+    dates = [date for _, date in buttons]
+    assert dates == sorted({date for _, date, _ in _releases()}, reverse=True)
+    assert all(anchor == next(a for a in anchors if a.startswith(date)) for anchor, date in buttons)
 
 
 def test_the_entries_follow_the_conventions():
     releases = _releases()
     dates = [datetime.date.fromisoformat(date) for _, date, _ in releases]      # year-month-day, and real days
-    assert dates == sorted(dates, reverse=True) and len(set(dates)) == len(dates), 'newest first, one entry a day'
+    assert dates == sorted(dates, reverse=True), 'newest first'
+    assert len({(date, title) for _, date, title in releases}) == len(releases), 'the same entry twice'
     assert all(version == 'Unreleased' or re.fullmatch(r'v\d+\.\d+\.\d+', version) for version, _, _ in releases)
     kinds = set(re.findall(r'^### (.+)$', _file(), re.M))
     assert kinds <= set(changelog.KINDS), f'not a sort of change: {kinds - set(changelog.KINDS)}'

@@ -2,15 +2,33 @@
 
 All notable changes to the OCS-in-a-Kit backend, newest first. Dates are year-month-day. **Breaking** marks a change that may need action when you update.
 
-## Upgrading from v0.2.0
+## Upgrading to v0.3.0
 
-Back up `./instance` and your MySQL database, then:
+From `v0.2.0` or `v0.1.0`, back up `./instance` and your MySQL database, then:
 
+- Read the security fix of 2026-12-01 below, and change your secrets if it applies to you.
 - Install the requirements again, or rebuild the images.
 - Run `python scripts/db_upgrade.py` if you do not use Docker. Docker does it at start.
 - Add any routes of your own to [`permissions.json`](permissions.json).
 - Check anything that calls the API against the entries marked **Breaking** below.
-[Compare v0.2.0 with the latest code](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...main)
+
+[Compare v0.2.0 with v0.3.0](https://github.com/CSA-Admin-OCS/OCS-Kit-Flask/compare/v0.2.0...v0.3.0)
+
+## v0.3.0 · 2026-12-01 · Security fix for account pictures
+
+Areas: Security, API
+
+**Update as soon as you can.** An account could reach files outside the uploads folder, including files that hold secrets. `v0.1.0` and `v0.2.0` are affected, and `v0.3.0` fixes it.
+
+### Security
+
+- Usernames and picture filenames can no longer lead outside the uploads folder, including values already stored.
+- If people you do not trust could sign up or sign in, assume secrets may have been read: change `SECRET_KEY`, the database password, API keys and account passwords.
+- An account whose username or picture name contains a slash is a sign of an attempt. Finding none does not prove there was none.
+
+### Changed
+
+- **Breaking:** A username cannot contain a slash, a backslash or control characters, or be `.`, `..` or `default`. A picture is named by its filename alone. Either is refused with 400.
 
 ## Unreleased · 2026-11-30 · Public events for Vanilla and Business
 
@@ -20,7 +38,7 @@ Areas: Administration, Interface
 
 - On the events feature branch, Vanilla and Business admins can customize a public events page, publish announcements immediately or schedule them, and add photos to a recent-event gallery. Announcements drop off the optional scrolling ticker when events end. The events feature is not yet part of a Kit release.
 
-## Unreleased · 2026-11-30 · Upgrades that keep your data
+## v0.3.0 · 2026-11-30 · Upgrades that keep your data
 
 Areas: Database, Deployment, Interface
 
@@ -30,6 +48,8 @@ A new release no longer means rebuilding the database and losing your settings.
 
 - Database migrations, and `scripts/db_upgrade.py` to apply them without losing data. A backup is taken first when tables change. See [Upgrading](README.md#upgrading).
 - This changelog, also shown on your site at `/changelog/`.
+- OCS JumpStart is a seven-sprint onboarding program with 30 chapters, daily practice and progress tracking.
+- A Docs or Interactive switch in JumpStart. Interactive mode goes sprint by sprint, with flip cards and a multiple-choice quiz per chapter; a day's mission unlocks at 100%.
 
 ### Changed
 
@@ -47,13 +67,13 @@ A new release no longer means rebuilding the database and losing your settings.
 - There is no second sign-in factor, and no way to suspend an account other than deleting it.
 - Run a single instance while upgrading. The `mysqldump` backup, used only outside Docker, has not been tested.
 
-## Unreleased · 2026-11-23 · OCS JumpStart
+## v0.3.0 · 2026-11-23 · OCS JumpStart
 
 Areas: Documentation, Interface
 
 ### Added
 
-- OCS JumpStart at `/jumpstart/`, an 18-chapter guide to how the backend works.
+- OCS JumpStart at `/jumpstart/`, a guide to how the backend works.
 
 ### Fixed
 
@@ -61,7 +81,7 @@ Areas: Documentation, Interface
 - The navigation bar was wider than a phone screen.
 - Outlined buttons were hard to read in light mode.
 
-## Unreleased · 2026-11-21 · Permissions, roles and web security
+## v0.3.0 · 2026-11-21 · Permissions, roles and web security
 
 Areas: Security, Administration, API, Interface
 
@@ -98,7 +118,7 @@ Admins can now control who may do what, and which websites may call the backend,
 
 - A request that is not listed in `permissions.json` is refused instead of being open.
 
-## Unreleased · 2026-11-02 · Kit switching and leaner images
+## v0.3.0 · 2026-11-02 · Kit switching and leaner images
 
 Areas: Administration, Deployment
 

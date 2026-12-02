@@ -1,0 +1,5 @@
+{# One sprint's progress. Expects `sprint`. #}
+<div class="js-sprintbar" data-sprint-stats="{{ sprint.number }}" data-chapters="{% for c in sprint.chapters %}{{ c.slug }} {% endfor %}" data-days="{% for d in sprint.days %}{{ d.day }} {% endfor %}">
+    <div class="progress js-xp"><div class="progress-bar" role="progressbar" data-bar></div></div>
+    <p class="small mb-0"><span data-quizzes>0</span> of {{ sprint.chapters|length }} quizzes at 100% &middot; <span data-missions>0</span> of {{ sprint.days|length }} missions done</p>
+</div>

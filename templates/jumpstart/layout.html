@@ -2,6 +2,7 @@
 {% set project = "OCS JumpStart" %}
 
 {% block style %}
+{% include "jumpstart/early.html" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/jumpstart.css') }}">
 {% endblock %}
 
@@ -10,23 +11,49 @@
     <div class="row g-4">
         <nav class="col-lg-3 js-side" aria-label="OCS JumpStart chapters">
             <a class="js-brand" href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a>
-            {% for group in groups %}
-            <p class="js-group">{{ group }}</p>
-            <ul class="list-unstyled">
-                {% for c in chapters if c.group == group %}
-                <li><a href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}"{% if current and current.slug == c.slug %} class="active" aria-current="page"{% endif %}>
-                    <span class="js-num">{{ c.number }}</span> {{ c.title }}</a></li>
+            {# every sprint is a drop-down with its days and chapters; the one being read starts open #}
+            {% for sprint in sprints %}
+            <details class="js-sprint"{% if sprint.number == current.plan.sprint %} open{% endif %}>
+                <summary class="js-group">Sprint {{ sprint.number }}: {{ sprint.name }}</summary>
+                {% for day in sprint.days %}
+                <p class="js-side-day">Day {{ day.day }}{% if not day.chapters %}: <a href="{{ url_for('jumpstart.index') }}#day-{{ day.day }}">{{ day.focus }}</a>{% endif %} <span class="js-tick" data-tick="{{ day.day }}" hidden>&#10003; done</span></p>
+                <ul class="list-unstyled">
+                    {% for c in day.chapters %}
+                    <li><a href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}"{% if current.slug == c.slug %} class="active" aria-current="page"{% endif %}>
+                        <span class="js-num">{{ c.number }}</span> {{ c.title }} <span data-star="{{ c.slug }}" hidden>&#11088;</span></a></li>
+                    {% endfor %}
+                </ul>
                 {% endfor %}
-            </ul>
+            </details>
             {% endfor %}
         </nav>
 
         <main class="col-lg-9 js-main">
-            <p class="js-crumbs"><a href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a> / {{ current.group }}</p>
+            {% include "jumpstart/mode.html" %}
+            <p class="js-crumbs"><a href="{{ url_for('jumpstart.index') }}">OCS JumpStart</a> / Sprint {{ current.plan.sprint }} / Day {{ current.plan.day }}</p>
             <h1><span class="js-num js-num-big">{{ current.number }}</span> {{ current.title }}</h1>
             <p class="js-lead">{{ current.summary }}</p>
 
+            <div class="js-play">{% include "jumpstart/play.html" %}</div>
+
+            <div class="js-docs">
+
             {% block content %}{% endblock %}
+
+            {% set day = current.plan %}
+            {% if current.slug == day.chapters[-1].slug %}
+            <aside class="js-day js-day-end" aria-label="Day {{ day.day }} practice">
+                <h3><span class="js-day-number">Day {{ day.day }}</span> Practice</h3>
+                <ul>{% for line in day.practice %}<li>{{ line }}</li>{% endfor %}</ul>
+                <p><strong>Done when.</strong> {{ day.done }}</p>
+                <label class="js-check" hidden><input type="checkbox" class="form-check-input me-2" data-done="{{ day.day }}">Day {{ day.day }} done</label>
+                {# the days after this one with nothing to read (a review, a build day) are only on the plan #}
+                {% for later in sprints|sum(attribute='days', start=[]) if later.day == day.day + 1 and not later.chapters %}
+                <p class="mt-2 mb-0">Then: <a href="{{ url_for('jumpstart.index') }}#day-{{ later.day }}">Day {{ later.day }}, {{ later.focus }}</a>.</p>
+                {% endfor %}
+            </aside>
+            {% endif %}
+            </div>
 
             <div class="js-pager">
                 {% if previous %}<a class="btn btn-outline-secondary" href="{{ url_for('jumpstart.chapter', chapter=previous.slug) }}">&larr; {{ previous.title }}</a>{% else %}<span></span>{% endif %}
@@ -35,7 +62,8 @@
         </main>
     </div>
 </div>
-
+<script src="{{ url_for('static', filename='js/jumpstart.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/jumpstart-quiz.js') }}"></script>
 {% endblock %}
 
 {% block background %}

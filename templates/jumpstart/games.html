@@ -1,0 +1,40 @@
+{% extends "jumpstart/layout.html" %}
+{% from "jumpstart/macros.html" import short, section, topic, code, files, ref with context %}
+
+{% block content %}
+{% call short() %}
+Two features support learning games and progress. <code>game-engine</code> serves score events, a saved game profile per account and characters that talk through an AI provider. <code>assignments</code> serves study records: which topics have been studied.
+{% endcall %}
+
+{{ topic("Scores and profiles") }}
+{% call section("Score events") %}
+<p>There are two lists. <code class="route">POST /api/dynamic/leaderboard</code> needs <code>payload.score</code>; <code class="route">POST /api/events/ELEMENTARY_LEADERBOARD</code> needs <code>payload.user</code> and <code>payload.score</code>. Both are read with a matching GET, filtered by <code>gameName</code>.</p>
+<p><b>Scores are claims, not proof:</b> the browser sends them and the backend stores them. Any signed-in account can also delete an elementary event (<code class="route">DELETE /api/events/ELEMENTARY_LEADERBOARD/&lt;int:event_id&gt;</code>). Do not use these lists for anything that is graded or rewarded without adding checks.</p>
+{% endcall %}
+
+{% call section("The game profile") %}
+<p>Each account has one JSON profile. <code class="route">POST /api/profile/game</code> saves it the first time, <code class="route">PUT /api/profile/game</code> merges changes into it, <code class="route">GET /api/profile/game</code> loads it and <code class="route">DELETE /api/profile/game</code> clears progress while keeping the identity fields.</p>
+{% endcall %}
+
+
+{{ topic("Characters") }}
+{% call section("How a conversation works") %}
+<p><code class="route">POST /api/ainpc/greeting</code> starts a conversation and <code class="route">POST /api/ainpc/prompt</code> continues it, naming a character type and a <code>session_id</code>. The backend tries Gemini first, then Groq, then a fixed reply (see {{ ref('ai') }}).</p>
+{% endcall %}
+
+{% call section("Where the history lives") %}
+<p>The history is kept <b>in the memory of the worker</b> that served the request. With several workers a later message may reach one that has no history, a restart forgets everything, and the history grows until it is reset (<code class="route">POST /api/ainpc/reset</code>). The session id is chosen by the website, so it should be unique to a person.</p>
+{% endcall %}
+
+
+{{ topic("Study records") }}
+{% call section("What is recorded") %}
+<p><code class="route">POST /api/study</code> stores a topic, a subtopic, whether it was studied and a timestamp. <code class="route">GET /api/study</code> reads records and <code class="route">GET /api/study/stats</code> totals them. The website normally sends a signed-in account's cookie.</p>
+{% endcall %}
+
+{% call section("A decision to make before using it") %}
+<p>These three requests are <b>unreviewed</b>, so anyone may call them, and a caller who is not signed in is answered with <b>every</b> record, including account ids. Before storing anything personal, set them to the member level on the Permissions page (see {{ ref('permissions') }}) and check what the <code>all=true</code> parameter should be allowed to show.</p>
+{% endcall %}
+
+{{ files('api/leaderboard.py', 'api/profile_game.py', 'api/ainpc_api.py', 'api/study.py', 'model/leaderboard.py', 'model/study.py') }}
+{% endblock %}

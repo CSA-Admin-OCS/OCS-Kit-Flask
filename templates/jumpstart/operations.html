@@ -1,0 +1,50 @@
+{% extends "jumpstart/layout.html" %}
+{% from "jumpstart/macros.html" import short, section, topic, code, files, ref with context %}
+
+{% block content %}
+{% call short() %}
+Running the backend means watching a few signals, keeping backups that have been restored at least once, and knowing how it behaves when the database or an outside service fails. It reports problems in its log and through the answers it gives; it has no monitoring of its own.
+{% endcall %}
+
+{{ topic("Watching it") }}
+{% call section("Health checks") %}
+<p>The Docker images check themselves: the backend fetches <code class="route">GET /login</code> every 30 seconds after a starting grace period, the socket service answers a poll, and the runner accepts a connection. <code class="cmd">docker compose ps</code> shows the result. A health check proves the process answers, not that features work.</p>
+{% endcall %}
+
+{% call section("Logs") %}
+<p>Requests and messages go to the container's output: <code class="cmd">docker compose logs -f web</code>. Changes made on the admin pages are logged with who made them and are also listed on those pages under recent changes. Keep the output somewhere that survives the container.</p>
+{% endcall %}
+
+{% call section("Signals worth alerting on") %}
+<table>
+    <tr><th>Signal</th><th>Meaning</th></tr>
+    <tr><td><code>degraded: true</code> from <code class="route">GET /api/kit</code></td><td>saved settings cannot be read; only core features run</td></tr>
+    <tr><td>503 answers</td><td>permissions or settings cannot be read</td></tr>
+    <tr><td>a container that keeps restarting</td><td>an upgrade was refused, or the database cannot be reached</td></tr>
+    <tr><td>429 messages in the log</td><td>an AI provider is limiting the key</td></tr>
+</table>
+{% endcall %}
+
+
+{{ topic("Backups") }}
+{% call section("A routine") %}
+<ul>
+    <li>Back up <code class="file">instance/</code> (database for SQLite, and uploads) and the MySQL database on a schedule.</li>
+    <li>Keep copies off the machine.</li>
+    <li>Rehearse a restore, and write down how long it took.</li>
+</ul>
+<p>The export under <code>/api/export/</code> is not a full backup: it leaves out what admins saved on the pages (see {{ ref('data') }}).</p>
+{% endcall %}
+
+
+{{ topic("Capacity and failure") }}
+{% call section("Workers and memory") %}
+<p>The image starts 5 worker processes with 2 threads each. State kept in memory, such as character conversations, is per worker and lost on restart. Several backend containers can serve one database, but let only one start during an upgrade.</p>
+{% endcall %}
+
+{% call section("When something outside fails") %}
+<p>If the database cannot be read, the backend allows less rather than guessing and recovers by itself. If an AI provider, GitHub or the runner fails, only the requests that depend on it answer with errors.</p>
+{% endcall %}
+
+{{ files('Dockerfile', 'docker-compose.yml', 'entrypoint.sh', 'features.py') }}
+{% endblock %}

@@ -1,0 +1,17 @@
+{# A day's practice as a checklist, locked until every quiz it needs is at 100%. Expects `day`. #}
+<div class="js-mission" data-mission="{{ day.day }}" data-requires="{% for c in day.requires %}{{ c.slug }} {% endfor %}">
+    <h3>&#128640; Mission: Day {{ day.day }}</h3>
+    <div class="js-locked">
+        <p class="mb-2">&#128274; Score 100% on {{ 'these quizzes' if day.requires|length > 1 else 'this quiz' }} to unlock:</p>
+        <div class="js-choices mb-0">
+            {% for c in day.requires %}<a class="js-chip" href="{{ url_for('jumpstart.chapter', chapter=c.slug) }}">{{ c.title }} <span data-pass="{{ c.slug }}" hidden>&#9989;</span></a>{% endfor %}
+        </div>
+    </div>
+    <div class="js-open" hidden>
+        {% for line in day.practice %}
+        <label class="js-task"><input type="checkbox" class="form-check-input" data-task="{{ day.day }}:{{ loop.index0 }}"><span>{{ line }}</span></label>
+        {% endfor %}
+        <p class="js-goal mb-0"><strong>Win when:</strong> {{ day.done }}</p>
+        <p class="js-won mb-0" hidden>&#127881; Day {{ day.day }} complete!</p>
+    </div>
+</div>

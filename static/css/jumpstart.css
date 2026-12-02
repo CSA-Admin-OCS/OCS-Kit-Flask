@@ -37,3 +37,121 @@ pre.js-code code { color: inherit; }
 .js-badge-on { color: #146c43; font-weight: 600; }
 [data-theme="dark"] .js-badge-on { color: #5ee0a0; }
 .js-badge-off { color: var(--muted); }
+
+/* The plan: a card for each day, the current one outlined */
+.js-day { background: var(--surface); border: 1px solid var(--border); border-radius: .15rem; padding: 1rem 1.1rem; }
+.js-day h3 { font-family: Georgia, 'Times New Roman', serif; font-size: 1.1rem; font-weight: 600; margin-bottom: .6rem; }
+.js-day ul { padding-left: 1.2rem; margin-bottom: .7rem; }
+.js-day code { overflow-wrap: anywhere; }
+.js-day-number { display: inline-block; font-family: system-ui, sans-serif; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; background: var(--surface-2); border-radius: .15rem; padding: .12rem .45rem; margin-right: .35rem; vertical-align: middle; }
+.js-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .2rem; }
+.js-check { display: block; font-weight: 600; cursor: pointer; }
+.js-check[hidden] { display: none; }
+.js-day-now { border-color: var(--link); box-shadow: inset 4px 0 0 var(--link); }
+.js-day-done { background: var(--surface-2); }
+.js-day-done .js-day-number { background: #146c43; color: #fff; }
+.js-day-end { margin-top: 1.8rem; border-left: 4px solid var(--link); }
+.js-today { font-weight: 600; }
+.js-progress { height: .5rem; background: var(--surface-2); }
+.js-side-day { margin: .5rem 0 .1rem .5rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
+.js-tick { margin-left: .3rem; }
+
+/* The sidebar's sprints are drop-downs: an arrow that turns, and the whole line is the button */
+.js-sprint { border-bottom: 1px solid var(--border); }
+.js-sprint > summary { margin: 0; padding: .65rem .2rem; cursor: pointer; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
+.js-sprint > summary::-webkit-details-marker { display: none; }
+.js-sprint > summary::before { content: "\25B8"; font-size: .8rem; transition: transform .15s; }
+.js-sprint[open] > summary::before { transform: rotate(90deg); }
+.js-sprint > summary:hover, .js-sprint[open] > summary { color: var(--text); }
+.js-sprint > ul:last-child { padding-bottom: .5rem; }
+
+/* --- Docs or Interactive ------------------------------------------------------------------------------------------ */
+.js-play { display: none; }
+html[data-jsmode="play"] .js-play { display: block; }
+html[data-jsmode="play"] .js-docs { display: none; }
+.js-mode { float: right; margin: 0 0 .5rem .75rem; }
+.js-mode[hidden] { display: none; }
+.js-mode .btn { border: 1px solid var(--link); color: var(--link); }
+.js-mode .btn[aria-pressed="true"] { background: var(--link); color: var(--page-bg); font-weight: 600; }
+
+.js-hud { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0 1rem; }
+.js-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 2rem; padding: .2rem .8rem; font-size: .9rem; }
+.js-xp { height: .8rem; border-radius: 1rem; background: var(--surface-2); }
+.js-play-title { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 .7rem; }
+
+.js-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
+.js-card-flip { display: grid; min-height: 8rem; padding: 1rem; background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: .9rem; text-align: center; align-items: center; transition: transform .15s; }
+.js-card-flip:hover { transform: translateY(-3px); border-color: var(--link); }
+.js-face { grid-area: 1 / 1; }          /* both faces share the space, so the card does not jump when it flips */
+.js-front { font-size: 1.2rem; font-weight: 700; }
+.js-back { visibility: hidden; }
+.js-card-flip[aria-pressed="true"] { border-color: var(--link); background: var(--surface-2); animation: js-flip .3s; }
+.js-card-flip[aria-pressed="true"] .js-front { visibility: hidden; }
+.js-card-flip[aria-pressed="true"] .js-back { visibility: visible; }
+
+.js-widget, .js-mission, .js-stop, .js-banner { background: var(--surface); border: 1px solid var(--border); border-radius: .9rem; padding: 1rem 1.2rem; }
+.js-choices { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .8rem; }
+.js-chip { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 2rem; padding: .3rem .9rem; text-decoration: none; font-size: .92rem; }
+.js-chip[aria-pressed="true"] { border-color: var(--link); box-shadow: 0 0 0 2px var(--link) inset; font-weight: 600; }
+.js-verdict { font-weight: 700; margin: 0; }
+.js-good { color: #146c43; }
+.js-bad { color: #a8232f; }
+[data-theme="dark"] .js-good { color: #5ee0a0; }
+[data-theme="dark"] .js-bad { color: #ff9aa5; }
+
+.js-big { font-size: 1.5rem; font-weight: 800; animation: js-pop .5s; }
+
+.js-mission { margin-top: 1.2rem; }
+.js-mission h3 { font-size: 1.1rem; font-weight: 700; }
+.js-task { display: flex; gap: .6rem; align-items: flex-start; padding: .45rem .6rem; margin-bottom: .4rem; background: var(--surface-2); border-radius: .6rem; cursor: pointer; }
+.js-task input { flex: none; }
+.js-task input:checked + span { text-decoration: line-through; color: var(--muted); }
+.js-won { font-weight: 800; margin-top: .5rem; }
+
+.js-level { margin-bottom: 1.6rem; }
+.js-level h2 { font-size: 1.15rem; font-weight: 700; }
+.js-path { display: grid; grid-template-columns: repeat(5, 1fr); position: relative; margin-bottom: .6rem; }
+.js-path::before { content: ""; position: absolute; left: 10%; right: 10%; top: 1.6rem; border-top: 4px dashed var(--border); }
+.js-node { position: relative; background: none; border: 0; color: var(--text); padding: 0 .2rem; }
+.js-dot { display: inline-flex; align-items: center; justify-content: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--surface); border: 3px solid var(--border); font-weight: 800; transition: transform .15s; }
+.js-node:hover .js-dot { transform: scale(1.1); border-color: var(--link); }
+.js-node-name { display: block; font-size: .8rem; margin-top: .25rem; line-height: 1.2; }
+.js-node-done .js-dot { background: #146c43; border-color: #146c43; color: #fff; }
+.js-node-now .js-dot { border-color: var(--link); animation: js-pulse 1.4s infinite; }
+.js-node[aria-expanded="true"] .js-node-name { font-weight: 700; text-decoration: underline; }
+.js-stop .js-mission { margin: 0; border: 0; padding: 0; background: none; }
+@media (max-width: 575px) { .js-node-name { display: none; } .js-dot { width: 2.6rem; height: 2.6rem; } .js-path::before { top: 1.3rem; } }
+
+@keyframes js-flip { from { transform: rotateY(80deg); } to { transform: rotateY(0); } }
+@keyframes js-pop { 50% { transform: scale(1.06); } }
+@keyframes js-pulse { 50% { box-shadow: 0 0 0 7px rgba(47, 102, 196, .25); } }
+@media (prefers-reduced-motion: reduce) { .js-play *, .js-play *::before { animation: none !important; transition: none !important; } }
+
+/* stars belong to Interactive mode, "done" ticks to Docs mode */
+html:not([data-jsmode="play"]) [data-star] { display: none; }
+html[data-jsmode="play"] [data-tick] { display: none; }
+.js-banner { margin-bottom: 1rem; }
+.js-sprintbar .js-xp { margin-bottom: .35rem; }
+.js-sprintbar { margin-bottom: .6rem; }
+.js-passed { margin-top: .8rem; }
+
+.js-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.js-tab { background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 2rem; padding: .3rem .9rem; font-weight: 600; }
+.js-tab[aria-selected="true"] { border-color: var(--link); background: var(--link); color: var(--page-bg); }
+
+/* --- the MCQ runner (mcq-runner.js), in JumpStart's colours; the look of its Pages styles ------------------------ */
+.mcq-runner-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; padding: 0 0 12px; border-bottom: 1px solid var(--border); list-style: none; }
+.mcq-runner-tab { position: relative; width: 44px; height: 44px; padding: 0; border: 2px solid var(--border); border-radius: 50%; background: transparent; color: var(--text); font-weight: 600; }
+.mcq-runner-tab:hover { border-color: var(--link); }
+.mcq-runner-tab.is-active::after { content: ""; position: absolute; right: -2px; bottom: -16px; left: -2px; height: 3px; background: var(--link); }
+.mcq-runner-tab.is-correct { border-color: #146c43; background: #146c43; color: #fff; }
+.mcq-runner-tab.is-wrong { border-color: #a8232f; background: #a8232f; color: #fff; }
+.ocs__dnd-progress { color: var(--muted); font-size: .9rem; margin-bottom: .5rem; }
+.ocs__dnd-status { font-size: 1.2rem; font-weight: 600; }
+.ocs__dnd-panel { display: grid; gap: .5rem; margin-bottom: .7rem; }
+.ocs__drop-btn { text-align: left; padding: .65rem 1rem; background: var(--surface-2); color: var(--text); border: 2px solid var(--border); border-radius: .7rem; }
+.ocs__drop-btn:hover:not(:disabled) { border-color: var(--link); }
+.ocs__drop-btn.is-over { border-color: var(--link); box-shadow: 0 0 0 2px var(--link) inset; }
+.ocs__drop-btn.is-filled { border-color: #146c43; background: #146c43; color: #fff; box-shadow: none; animation: js-pop .35s; }
+.mcq-runner-why { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+.ocs__dnd-reset { background: var(--link); color: var(--page-bg); border: 0; border-radius: .5rem; padding: .35rem 1rem; font-weight: 600; margin-top: .3rem; }
