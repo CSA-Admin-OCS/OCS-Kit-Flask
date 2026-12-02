@@ -42,6 +42,7 @@ A test compares this chapter with the settings the code actually reads, in both 
     <tr><td><code class="env">COOKIE_DOMAIN</code></td><td>(this host only)</td><td>Domain of the token cookie in production, such as <code>.example.org</code>, so the website and the backend can share it.</td></tr>
     <tr><td><code class="env">CORS_ORIGINS</code></td><td>localhost:4500 and 4000, and 127.0.0.1</td><td>The starting list of allowed websites; an admin can replace it on the CORS page. Also read by the socket service. See {{ ref('cors') }}.</td></tr>
     <tr><td><code class="env">ALLOWED_EMAIL_DOMAINS</code></td><td>(any)</td><td>Comma-separated domains; sign-up is refused for any other email.</td></tr>
+    <tr><td><code class="env">SIGNUP_GITHUB_CHECK</code></td><td>auto</td><td>Must a user ID be a real GitHub account? <code>auto</code>: yes on every kit except Business, whose members sign up with any user ID; <code>true</code> / <code>false</code>: always / never. Without the check a user ID is still 2 to 39 letters, digits, dots, dashes or underscores. GitHub is asked only when <code class="env">GITHUB_TOKEN</code> is set.</td></tr>
     <tr><td><code class="env">RESET_TOKEN_SECRET</code></td><td>(none: reset closed)</td><td>Shared with Spring. Verifies self-service password-reset tokens; unset closes <code class="route">POST /api/reset-password</code>.</td></tr>
 </table>
 {% endcall %}

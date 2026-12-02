@@ -58,7 +58,9 @@ Each feature has a **category**: `core` is always on, `general` features are use
 | `analytics` | general | `/api/analytics`, `/api/user/skill-passport`, `/api/user/skill-snapshot`, `/api/admin/skill-passport`, `/api/snapshot` |
 | `assignments` | education | `/api/study` (`/api/grade` exists but is never served) |
 | `examples` | general | `/api/jokes`, `/api/student/*`, `/api/students`, `/api/congrats` |
-| `lessons`, `calendar`, `hallpass`, `finance-sim`, `resume`, `face-recognition`, `kasm` | | No Flask code. These are served by the Pages and Spring backends. |
+| `calendar` | general | `/api/calendar/events` (a shared team calendar) |
+| `resume` | general | `/api/resume` (one resume per person, readable by everyone signed in) |
+| `lessons`, `hallpass`, `finance-sim`, `face-recognition`, `kasm` | | No Flask code. These are served by the Pages and Spring backends. |
 
 This backend has no Kasm code any more: no Kasm admin page, no Kasm user sync, no `KASM_*` settings, and the `kasm_server_needed` field is gone from users. A request that still sends that field simply ignores it, and an existing database keeps its old column untouched. The `kasm` feature id stays in the catalog because the catalog is shared with Pages and Spring.
 

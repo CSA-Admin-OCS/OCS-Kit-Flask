@@ -227,16 +227,20 @@ def test_a_rebuild_replaces_a_stale_version_and_clears_a_failure(engine, migrati
     assert run.backups() == []
 
 
-def test_a_new_migration_holds_the_difference_from_the_models(app, migrations):
+def test_a_new_migration_holds_the_difference_from_the_models(app, tmp_path):
+    """Against a copy of every real migration, so it is numbered after the newest one and holds only the change."""
     from __init__ import db
+    folder = str(tmp_path / 'all-migrations')
+    shutil.copytree(db_schema.MIGRATIONS, folder, ignore=shutil.ignore_patterns('__pycache__'))
+    following = f'{int(db_schema.head(folder)) + 1:04d}_'
     metadata = sa.MetaData()
     for table in db.metadata.tables.values():
         table.to_metadata(metadata)
     metadata.tables['sections'].append_column(sa.Column('nickname', sa.String(20)))
-    path = db_schema.new_migration('add a section nickname', metadata, migrations)
+    path = db_schema.new_migration('add a section nickname', metadata, folder)
     with open(path) as file:
         text = file.read()
-    assert os.path.basename(path).startswith('0002_') and "'nickname'" in text and 'create_table' not in text
+    assert os.path.basename(path).startswith(following) and "'nickname'" in text and 'create_table' not in text
 
 
 # --- the commands and where they run -------------------------------------------------------------------------------

@@ -527,10 +527,14 @@
         "verify": "Open the calendar page and add an event."
       },
       "flask": {
-        "blueprints": [],
+        "blueprints": [
+          "api.calendar_api:calendar_api"
+        ],
         "uses_blueprints": [],
         "inactive_blueprints": [],
-        "models": [],
+        "models": [
+          "model.calendar_event"
+        ],
         "seed": [],
         "startup": [],
         "admin_links": []
@@ -588,12 +592,14 @@
         "blueprints": [
           "api.analytics:analytics_api",
           "api.skill_snapshot_api:skill_passport_api",
-          "api.snapshot_proxy:snapshot_proxy"
+          "api.snapshot_proxy:snapshot_proxy",
+          "api.usage_api:usage_api"
         ],
         "uses_blueprints": [],
         "inactive_blueprints": [],
         "models": [
-          "model.skill_snapshot"
+          "model.skill_snapshot",
+          "model.usage_event"
         ],
         "seed": [],
         "startup": [],
@@ -692,10 +698,14 @@
         "verify": "Create a resume from your profile."
       },
       "flask": {
-        "blueprints": [],
+        "blueprints": [
+          "api.resume_api:resume_api"
+        ],
         "uses_blueprints": [],
         "inactive_blueprints": [],
-        "models": [],
+        "models": [
+          "model.resume"
+        ],
         "seed": [],
         "startup": [],
         "admin_links": []

@@ -38,7 +38,8 @@ BASELINE = '0001'   # the first recorded version: the tables every earlier datab
 
 # main.py creates these (empty) when it is imported, so on their own they do not mean there is data
 SELF_CREATED = ('feature_override', 'feature_audit', 'kit_setting', 'permission_override', 'permission_audit',
-                'cors_setting', 'cors_audit', 'role_setting', 'role_audit')
+                'cors_setting', 'cors_audit', 'role_setting', 'role_audit',
+                'brand_setting', 'calendar_events', 'usage_events', 'resumes')
 
 EMPTY, UNVERSIONED, BEHIND, CURRENT, NEWER = 'empty', 'unversioned', 'behind', 'current', 'newer'
 

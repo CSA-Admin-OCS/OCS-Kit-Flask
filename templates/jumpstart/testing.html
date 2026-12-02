@@ -39,6 +39,9 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
 <table>
     <tr><th>File</th><th>Covers</th></tr>
     <tr><td><code class="file">tests/test_admin_pages.py</code></td><td>the server-rendered admin pages: who may open which, and the organization name in the navbar</td></tr>
+    <tr><td><code class="file">tests/test_brand.py</code></td><td>the site's brand: anyone reads it, only admins change it, only the fields sent change, addresses checked</td></tr>
+    <tr><td><code class="file">tests/test_business_delete_user.py</code></td><td>deleting someone who has a resume, calendar events and usage rows: foreign keys enforced</td></tr>
+    <tr><td><code class="file">tests/test_calendar.py</code></td><td>the shared calendar: ranges, who may change an event, date and length checks</td></tr>
     <tr><td><code class="file">tests/test_cors.py</code></td><td>origin rules, the headers, the CORS page and API, failing closed</td></tr>
     <tr><td><code class="file">tests/test_delete_user.py</code></td><td>deleting a user: the 409, no self-delete, bad bodies, foreign keys enforced</td></tr>
     <tr><td><code class="file">tests/test_edit_menu.py</code></td><td>the user table's Edit menu and what each viewer is offered</td></tr>
@@ -50,13 +53,16 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
     <tr><td><code class="file">tests/test_changelog.py</code></td><td>the Changelog page shows every line of <code class="file">CHANGELOG.md</code>, and the Docker image includes the file</td></tr>
     <tr><td><code class="file">tests/test_upload_paths.py</code></td><td>no username or picture name can read, write, move or delete anything outside the uploads folder</td></tr>
     <tr><td><code class="file">tests/test_upgrade.py</code></td><td>upgrading a database without losing it, refusals, backups, a migration that fails partway, and that the migrations match the models</td></tr>
+    <tr><td><code class="file">tests/test_kit_signup.py</code></td><td>signing up on each kit: any plain user ID on Business, a GitHub account elsewhere, the SIGNUP_GITHUB_CHECK switch</td></tr>
     <tr><td><code class="file">tests/test_kit_switch.py</code></td><td>switching kits at runtime, precedence, degraded mode, that accounts are never touched</td></tr>
     <tr><td><code class="file">tests/test_logo.py</code></td><td>the logo files, the favicon, the banner for each theme</td></tr>
     <tr><td><code class="file">tests/test_organization.py</code></td><td>school became organization: new names, old names still accepted, stored columns unchanged</td></tr>
     <tr><td><code class="file">tests/test_permissions.py</code></td><td>the permission file, the check for every request and every caller, JWT callers, failing closed</td></tr>
     <tr><td><code class="file">tests/test_permissions_admin.py</code></td><td>the Permissions page and API: changing, resetting, pinned, the audit log</td></tr>
+    <tr><td><code class="file">tests/test_resume.py</code></td><td>resumes: one per person, read by everyone signed in, every field checked</td></tr>
     <tr><td><code class="file">tests/test_roles.py</code></td><td>roles and tiers: what each tier can do, the safeguards, assigning roles</td></tr>
     <tr><td><code class="file">tests/test_theme.py</code></td><td>light and dark mode: the switch, the early script, the contrast of every colour pair</td></tr>
+    <tr><td><code class="file">tests/test_usage.py</code></td><td>page-use tracking and the summary only staff and admins can read</td></tr>
 </table>
 {% endcall %}
 

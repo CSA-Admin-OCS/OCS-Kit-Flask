@@ -27,7 +27,7 @@ passed to the code runner; multiplayer traffic goes to the socket service instea
 <p>It serves <b>{{ facts.requests_total }} requests</b> (a request is a method and a route, like <code>GET /api/id</code>). Core features such as accounts and permissions are always on;
 the rest are switched on by the kit. Some features add no routes of their own because another piece serves them:</p>
 <p>{% for f in facts.features if f.requests == 0 %}<b>{{ f.id }}</b>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-<p>The lessons, calendar, hall pass, finance simulation, resume and face-recognition features live in the website and the Spring backend; this backend only knows whether each is
+<p>The lessons, hall pass, finance simulation and face-recognition features live in the website and the Spring backend; this backend only knows whether each is
 switched on, and tells them through <code class="route">GET /api/kit</code>. <b>ai-grading</b> reuses the Gemini routes of <b>ai-chatbot</b>. The {{ ref('kits') }} chapter has the live table.</p>
 {% endcall %}
 

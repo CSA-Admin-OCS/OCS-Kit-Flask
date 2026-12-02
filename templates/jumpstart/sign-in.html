@@ -58,6 +58,7 @@ before it expires, since tokens are not stored on the server.</p>
 {% call section("Sign-up and guest accounts") %}
 <p><code class="route">POST /api/user</code> is open to anyone. It needs a name and a uid of at least two characters, a password that follows the rule, and optionally an email, an organization and a class. The new account gets the
 <b>sign-up role of the current kit</b> (member in every built-in kit). If <code class="env">ALLOWED_EMAIL_DOMAINS</code> is set, an email outside those domains is refused.
+The uid must be a GitHub account on every kit except Business, where any plain handle will do (<code class="env">SIGNUP_GITHUB_CHECK</code>; see {{ ref('settings') }}).
 <code class="route">POST /api/user/guest</code> makes a guest account named <code>Guest_&lt;uid&gt;</code> from just a username and a password, with placeholder email, student id and organization.</p>
 {% endcall %}
 

@@ -49,6 +49,10 @@ app.config['SOCIAL_YOUTUBE_URL'] = os.environ.get('SOCIAL_YOUTUBE_URL') or None
 # Cookie domain for the JWT cookie in production (e.g. '.example.org'); empty means host-only cookie
 app.config['COOKIE_DOMAIN'] = os.environ.get('COOKIE_DOMAIN') or None
 # Comma-separated list of email domains allowed at signup (e.g. 'example.org,students.example.org'); empty means any
+# Must a user ID be a real GitHub account? auto (default): yes, except on the Business kit, whose members are not coders and
+# sign up with any user ID. true / false: always / never. Without the GitHub check, a user ID must still be 2-39 letters,
+# digits, dots, dashes or underscores.
+app.config['SIGNUP_GITHUB_CHECK'] = (os.environ.get('SIGNUP_GITHUB_CHECK') or 'auto').strip().lower()
 app.config['ALLOWED_EMAIL_DOMAINS'] = [
     d.strip().lower().lstrip('@') for d in (os.environ.get('ALLOWED_EMAIL_DOMAINS') or '').split(',') if d.strip()
 ]

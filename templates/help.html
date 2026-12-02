@@ -292,6 +292,41 @@ curl -b jar -X POST {{ api_base }}/run/javascript -H 'Content-Type: application/
         <code>/api/analytics/github/org/&lt;name&gt;/repos</code> and <code>/users</code>, and admins can read any person's commits and issues.
         These need <code>GITHUB_TOKEN</code> set in <code>.env</code>; without it they answer that the token is not set.</p>
         {% endcall %}
+        {% call qa("How is the site being used?") %}
+        <p class="mb-0">Signed-in pages tell the backend which page was opened with <code>POST /api/usage/track</code> and <code>{"path": "/business/posts/"}</code>. Only the page and the person are kept,
+        and the same page opened again within a minute counts once. {{ kit.roles.staff.label }}s and {{ kit.roles.admin.label }}s read the totals with <code>GET /api/usage/summary?days=14</code>:
+        views and active people overall and for each day, the most opened pages and the most active people.</p>
+        {% endcall %}
+    {% endcall %}
+
+    {% call section("calendar", "Calendar", "calendar") %}
+        {% call qa("How do I add an event to the shared calendar?") %}
+<pre class="bg-dark text-light rounded p-3"><code>curl -b jar -X POST {{ api_base }}/api/calendar/events -H 'Content-Type: application/json' \
+  -d '{"title": "Planning", "start": "2026-12-01T09:00", "end": "2026-12-01T10:00", "location": "Room 2"}'</code></pre>
+        <p class="mb-0">Everyone signed in can add events and see everyone's. Dates are ISO 8601 (<code>2026-12-01</code> or <code>2026-12-01T09:30</code>) and are kept as written,
+        with no time zone. Add <code>"all_day": true</code> for an all-day event. <code>GET /api/calendar/events?start=2026-12-01&amp;end=2027-01-01</code> lists what falls in that range
+        (at most 400 days at a time), and each event says whether you can change it.</p>
+        {% endcall %}
+        {% call qa("Who can change or delete an event?") %}
+        <p class="mb-0">The person who added it, plus {{ kit.roles.staff.label }}s and {{ kit.roles.admin.label }}s: <code>PUT /api/calendar/events/&lt;id&gt;</code> with the fields to change,
+        and <code>DELETE /api/calendar/events/&lt;id&gt;</code>. If a person's account is deleted, their events stay on the calendar with no author.</p>
+        {% endcall %}
+    {% endcall %}
+
+    {% call section("resume", "Resumes", "resume") %}
+        {% call qa("How do I write my resume?") %}
+<pre class="bg-dark text-light rounded p-3"><code>curl -b jar -X PUT {{ api_base }}/api/resume -H 'Content-Type: application/json' \
+  -d '{"headline": "Operations lead", "summary": "Keeps the team moving.", "skills": ["Planning"],
+       "experience": [{"role": "Manager", "company": "Acme", "start": "2022", "end": "2025"}],
+       "links": [{"label": "Site", "url": "https://example.com"}]}'</code></pre>
+        <p class="mb-0">Each person has one resume, and a save replaces the whole document. It has a headline, summary, location, skills, experience, education and links
+        (links must start with <code>https://</code> or <code>http://</code>). Lengths are checked, and an empty row is dropped. <code>GET /api/resume</code> reads yours back,
+        and <code>DELETE /api/resume</code> removes it.</p>
+        {% endcall %}
+        {% call qa("Who can read my resume?") %}
+        <p class="mb-0">Everyone who is signed in, and no one else. <code>GET /api/resume/&lt;uid&gt;</code> reads one, and <code>GET /api/resume/people</code> lists who has written one.
+        Only you can change yours.</p>
+        {% endcall %}
     {% endcall %}
 
     {% call section("study", "Assignments and study tracking", "assignments") %}
@@ -314,7 +349,7 @@ curl {{ api_base }}/api/study/stats</code></pre>
     {% endcall %}
 
     {% call section("elsewhere", "Features this backend does not serve") %}
-        {% call qa("Where are lessons, calendar, hall pass, finance simulation, resume and face recognition?") %}
+        {% call qa("Where are lessons, hall pass, finance simulation and face recognition?") %}
         <p class="mb-0">They have no code in this backend. The Pages site and the Spring backend serve them, and this backend only knows whether
         each is switched on (<code>GET /api/kit</code>). The same goes for Kasm virtual desktops, which this backend no longer has any code for.</p>
         {% endcall %}

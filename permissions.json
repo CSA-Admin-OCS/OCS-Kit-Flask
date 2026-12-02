@@ -26,7 +26,8 @@
     "GET /login",
     "POST /login",
     "GET /logout",
-    "GET /uploads/<path:filename>"
+    "GET /uploads/<path:filename>",
+    "GET /api/kit/brand"
   ],
   "member": [
     "POST /api/ainpc/greeting",
@@ -122,7 +123,17 @@
     "GET /api/user/skill-passport",
     "POST /api/user/skill-snapshot",
     "POST /run/javascript",
-    "POST /run/python"
+    "POST /run/python",
+    "GET /api/calendar/events",
+    "POST /api/calendar/events",
+    "PUT /api/calendar/events/<int:event_id>",
+    "DELETE /api/calendar/events/<int:event_id>",
+    "POST /api/usage/track",
+    "GET /api/resume",
+    "PUT /api/resume",
+    "DELETE /api/resume",
+    "GET /api/resume/people",
+    "GET /api/resume/<string:uid>"
   ],
   "staff": [
     "GET /api/analytics/github/org/<string:org_name>/repos",
@@ -137,7 +148,8 @@
     "POST /api/persona/evaluate-group",
     "POST /api/persona/form-groups",
     "GET /sections/",
-    "GET /users/table2"
+    "GET /users/table2",
+    "GET /api/usage/summary"
   ],
   "admin": [
     "GET /api/admin/skill-passport/<int:user_id>",
@@ -205,14 +217,19 @@
     "GET /roles/",
     "PUT /update_user/<string:uid>",
     "DELETE /users/delete/<int:user_id>",
-    "POST /users/reset_password/<int:user_id>"
+    "POST /users/reset_password/<int:user_id>",
+    "PUT /api/kit/admin/brand",
+    "DELETE /api/kit/admin/brand"
   ],
   "unreviewed": [
     "GET /api/study",
     "POST /api/study",
     "GET /api/study/stats"
   ],
-  "api_paths": ["/api/", "/run/"],
+  "api_paths": [
+    "/api/",
+    "/run/"
+  ],
   "pinned": [
     "GET /login",
     "POST /login",
