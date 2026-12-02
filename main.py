@@ -26,8 +26,12 @@ import os
 # then admin overrides (PUT /api/kit/admin/features). Both are read per request, so no restart
 # is needed.
 from model import cors_setting, feature_override, permission_override, role_setting
+import frontend_kits
+from model import frontend_kit  # its tables come from the migrations
 features.set_kit_provider(feature_override.read_stored_kit)
 features.set_override_provider(feature_override.read_overrides)
+# Per-frontend kits: one backend, limits by which website is calling and by the account's kit (frontend_kits.py)
+features.set_narrow_provider(frontend_kits.allowed_features)
 
 # API endpoints: every feature's blueprints are registered, and a request to a blueprint whose
 # feature(s) are disabled right now gets 404 (see kits/catalog.json, features.py).

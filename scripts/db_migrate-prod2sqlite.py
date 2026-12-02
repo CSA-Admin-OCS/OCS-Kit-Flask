@@ -396,6 +396,7 @@ def load_users(users_data):
             )
             if user_data.get('email'):
                 user.email = user_data['email']
+            user.kit = user_data.get('kit')   # the account's kit under per-frontend kits
 
             for section_data in user_data.get('sections', []):
                 abbrev = section_data.get('abbreviation')

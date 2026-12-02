@@ -59,6 +59,7 @@ def _no_overrides(request):
     from model.cors_setting import CorsAudit, CorsSetting
     from model.role_setting import RoleAudit, RoleSetting
     from model.permission_override import PermissionAudit, PermissionOverride
+    from model.frontend_kit import FrontendAudit, FrontendOrigin, FrontendSetting, KitRule
     from __init__ import db
 
     def clear():
@@ -71,6 +72,10 @@ def _no_overrides(request):
             CorsAudit.query.delete()
             RoleSetting.query.delete()
             RoleAudit.query.delete()
+            for model in (FrontendSetting, FrontendOrigin, KitRule, FrontendAudit):
+                model.query.delete()
+            from model.user import User
+            User.query.update({User.kit: None})
             db.session.commit()
     clear()
     yield

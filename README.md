@@ -152,6 +152,23 @@ A browser only lets a website call this backend if the website's origin is allow
 - **API.** `GET /api/cors`, `PUT /api/cors` with `{"origins": ["https://pages.example.org"]}`, and `DELETE /api/cors` to reset. Admin only, and pinned in `permissions.json` so they cannot be changed from the Permissions page. Every change is logged with who made it.
 - **Headers.** `cors.py` replaces the Flask-CORS library, which fixed its list when the app started, so a runtime change could not reach the other workers. The answers are the same as Flask-CORS gave (checked request by request), except that a request with no `Origin` header, which a browser sends only for same-site requests, no longer gets an `Access-Control-Allow-Origin` header.
 
+### Frontends: a kit per website
+
+One backend can serve a Vanilla, an Education and a Business website at once, each with its own limits. It is **off until an admin turns it on** on the **Frontends** page (`/frontends/`, under Web Security).
+
+- **Websites:** give each website's address (its origin) a kit. The browser sends the address with every call.
+- **Accounts:** give each account a kit, one at a time or all those without one. Only admins can set it.
+- **What a request gets:** only what the backend allows **and** the website's kit allows **and** the account's kit allows. Features outside answer 404. `GET /api/kit` tells each website its own kit, features and role names.
+- **Extra limits:** per kit, raise the level a request needs, or close it. A rule never opens anything.
+- **Check a caller:** the page can show what a given website and account would get, before the rules are on.
+- **No kit means Vanilla:** an unlisted website, a script, a new sign-up and any account without a kit. Admin accounts are never limited.
+
+Before turning it on, give your websites and existing accounts their kits, and check scripts and other servers that call the API. The backend's own pages are limited as Vanilla for everyone but admins.
+
+**What it protects.** A web page cannot fake its address, but a script can send any. The account's kit holds against that; what is open to anyone stays open to anyone who claims the right address. The kits **share one database**, so this limits what may be done, not which records are seen. It covers this backend only, not the Spring backend or the socket service.
+
+**API.** `GET /api/frontends`, `PUT /api/frontends` with `{"enforcing": true}`, and `PUT /api/frontends/origin`, `/account` and `/rule`, and `GET /api/frontends/preview` to check a caller. Admin only, pinned, and logged.
+
 ### Customizing features
 
 An admin can [apply a whole kit at runtime](#switching-kits-at-runtime), which replaces the first two layers below. Otherwise features are decided in three layers, and each later layer wins:

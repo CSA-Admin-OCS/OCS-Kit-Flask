@@ -6,6 +6,15 @@ from model.user import User
 import roles as role_config
 
 def identify():
+    """Who is making this request, worked out once per request: see _identify()."""
+    here = request._get_current_object()
+    held = g.get('_identified')
+    if held is None or held[0] is not here:    # keyed by the request: g can outlive one (a nested test client)
+        held = g._identified = (here, _identify())
+    return held[1]
+
+
+def _identify():
     """Who is making this request: (user, None), or (None, (body, status)) with the answer to give.
 
     Flask-Login session first (fast), then the JWT cookie or Authorization header (stateless, for APIs).

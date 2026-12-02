@@ -7,6 +7,7 @@ Used by db_migrate and db_restore scripts for database migration.
 from flask import Blueprint, request, jsonify, g
 from flask_restful import Api, Resource
 from api.authorize import token_required
+import frontend_kits
 from __init__ import db
 
 # Import all models
@@ -149,6 +150,7 @@ class ExportAllData(Resource):
             user_data = user.read()
             # Include sections for each user
             user_data['sections'] = [s.read() for s in user.sections]
+            user_data['kit'] = user.kit   # not part of read(): only a backup needs it
             result.append(user_data)
         return result
 
@@ -426,6 +428,9 @@ class ImportAllData(Resource):
                     classes=user_data.get('class') or user_data.get('_class'),
                     game_profile=user_data.get('game_profile') or user_data.get('gameProfile')
                 )
+
+                if user_data.get('kit') in frontend_kits.kits():
+                    user.kit = user_data['kit']
 
                 # Set email via property (not a constructor param)
                 if user_data.get('email'):
@@ -844,6 +849,7 @@ class ExportUsers(Resource):
         for user in pagination.items:
             user_data = user.read()
             user_data['sections'] = [s.read() for s in user.sections]
+            user_data['kit'] = user.kit   # not part of read(): only a backup needs it
             result.append(user_data)
 
         return jsonify({

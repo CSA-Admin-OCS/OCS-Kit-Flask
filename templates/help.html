@@ -205,6 +205,13 @@ curl -b jar -X PUT {{ api_base }}/api/kit/admin/kit -H 'Content-Type: applicatio
         <code>https://pages.example.org</code>, <code>http://localhost:4500</code>. Anything else is refused with a message saying what to fix.
         <b>Reset</b> forgets your list so the <code>CORS_ORIGINS</code> setting in <code>.env</code> decides again.</p>
         {% endcall %}
+        {% call qa("How do I give each of my websites its own kit?") %}
+        <p>In the <b>Data</b> menu, under <b>Web Security</b>, open <a href="{{ url_for('frontends_admin.page') }}">Frontends</a>. Give each website's address a kit,
+        give your accounts their kits, then turn the rules on. Until then nothing is limited. <b>Check a caller</b> on the same page shows what a website and an
+        account would get before you do.</p>
+        <p class="mb-0">A request gets only what the backend, the website's kit and the account's kit all allow. A website or account without a kit is limited as
+        Vanilla, and admins are never limited.</p>
+        {% endcall %}
         {% call qa("Who changed a setting, and when?") %}
         <p class="mb-0">The Permissions, CORS and Roles pages each end with <b>Recent changes</b>, a log of who changed what. Feature changes are in
         <code>GET /api/kit/admin</code> under <code>recent_changes</code>.</p>

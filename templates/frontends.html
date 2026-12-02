@@ -1,0 +1,227 @@
+{% extends "layouts/base.html" %}
+{% set project = "Frontends" %}
+
+{% block style %}
+<style>
+    /* on a narrow screen every field shrinks or wraps instead of widening the page */
+    .fk-page .form-control, .fk-page .form-select { min-width: 0; max-width: 100%; }
+    .fk-page code, .fk-page #counts, .fk-page #changes, .fk-page td { overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container mt-5 mb-5 fk-page">
+    <h1>Frontends</h1>
+    <p class="text-muted">
+        One backend can serve a Vanilla, an Education and a Business website, each with its own limits. While the rules
+        are <b>on</b>, a request gets only what the backend allows <b>and</b> the website's kit allows <b>and</b> the
+        signed-in account's kit allows. A website or account with no kit is limited as <b>Vanilla</b>. Admin accounts
+        are not limited.
+    </p>
+    <p class="text-muted small">
+        A web page cannot fake which website it is, but a script can claim any address. The account's kit is what holds
+        against that, and what is open to anyone stays open. All kits share one database: this limits what may be done,
+        not which records are seen.
+    </p>
+    <div id="status" class="alert d-none" role="alert"></div>
+
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+            <span id="state" class="badge bg-secondary fs-6"></span>
+            <span id="warning" class="text-muted flex-grow-1"></span>
+            <button id="toggle" class="btn btn-primary" disabled>Turn on</button>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Websites</div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle"><tbody id="origins"></tbody></table></div>
+        <div class="card-body border-top">
+            <form id="add-origin" class="d-flex flex-wrap gap-2">
+                <input id="origin" class="form-control w-auto flex-grow-1" list="known" placeholder="https://school.example.org" autocomplete="off" required>
+                <datalist id="known"></datalist>
+                <select id="origin-kit" class="form-select w-auto" aria-label="Kit for the website"></select>
+                <button class="btn btn-outline-primary" type="submit">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Accounts</div>
+        <div class="card-body">
+            <p id="counts" class="mb-3"></p>
+            <form id="assign-one" class="d-flex flex-wrap gap-2 mb-2">
+                <input id="uid" class="form-control w-auto flex-grow-1" placeholder="username" autocomplete="off" required>
+                <select id="account-kit" class="form-select w-auto" aria-label="Kit for the account"></select>
+                <button class="btn btn-outline-primary" type="submit">Give kit</button>
+            </form>
+            <form id="assign-rest" class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="text-muted">Every account without a kit:</span>
+                <select id="rest-kit" class="form-select w-auto" aria-label="Kit for accounts without one"></select>
+                <button class="btn btn-outline-secondary" type="submit">Give them this kit</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Check a caller</div>
+        <div class="card-body">
+            <p class="small text-muted">See what a website and an account would get, before the rules are on or after. Leave the website empty for a script, and the account empty for a visitor.</p>
+            <form id="preview" class="d-flex flex-wrap gap-2 mb-2">
+                <input id="preview-origin" class="form-control w-auto flex-grow-1" list="known" placeholder="https://school.example.org" autocomplete="off">
+                <input id="preview-uid" class="form-control w-auto flex-grow-1" placeholder="username" autocomplete="off">
+                <button class="btn btn-outline-primary" type="submit">Check</button>
+            </form>
+            <div id="preview-result" class="small" role="status"></div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Extra limits per kit</div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle"><tbody id="rules"></tbody></table></div>
+        <div class="card-body border-top">
+            <p class="small text-muted">Raise the level a request needs for one kit, or close it. A rule can never open anything up.</p>
+            <form id="add-rule" class="d-flex flex-wrap gap-2">
+                <select id="rule-kit" class="form-select w-auto" aria-label="Kit the rule limits"></select>
+                <input id="rule-request" class="form-control w-auto flex-grow-1" list="requests" placeholder="GET /api/user" autocomplete="off" required>
+                <datalist id="requests"></datalist>
+                <select id="rule-level" class="form-select w-auto" aria-label="What the request needs"></select>
+                <button class="btn btn-outline-primary" type="submit">Add rule</button>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-4">Recent changes</h2>
+    <ul id="changes" class="list-unstyled small"></ul>
+</div>
+
+<script>
+(function () {
+    const api = "{{ url_for('frontends_admin.get_frontends') }}";
+    let data = null;
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+    };
+    const say = (message, kind) => {
+        $("status").textContent = message;
+        $("status").className = "alert alert-" + kind;
+    };
+
+    function options(select, entries, chosen) {
+        const keep = chosen || select.value;
+        select.replaceChildren(...entries.map(([value, label]) => {
+            const option = el("option", label);
+            option.value = value;
+            return option;
+        }));
+        if (keep && entries.some(([value]) => value === keep)) select.value = keep;
+    }
+
+    function row(cells, remove) {
+        const tr = el("tr");
+        cells.forEach((cell) => tr.appendChild(el("td", cell, "ps-3")));
+        const last = el("td", undefined, "text-end pe-3");
+        const button = el("button", "Remove", "btn btn-sm btn-outline-danger");
+        button.type = "button";
+        button.addEventListener("click", remove);
+        last.appendChild(button);
+        tr.appendChild(last);
+        return tr;
+    }
+
+    const empty = (text) => {
+        const tr = el("tr");
+        tr.appendChild(el("td", text, "text-muted ps-3"));
+        return tr;
+    };
+
+    function render() {
+        const kits = Object.entries(data.kits);
+        const name = (kit) => data.kits[kit] || kit;
+        $("state").textContent = data.enforcing ? "On" : "Off";
+        $("state").className = "badge fs-6 " + (data.enforcing ? "bg-success" : "bg-secondary");
+        $("toggle").textContent = data.enforcing ? "Turn off" : "Turn on";
+        $("toggle").disabled = false;
+        const waiting = data.accounts.unassigned;
+        $("warning").textContent = data.enforcing
+            ? "Websites and accounts without a kit are limited as Vanilla."
+            : `Nothing is limited. Turning on limits unlisted websites, scripts and ${waiting} account(s) without a kit as Vanilla.`;
+
+        $("origins").replaceChildren(...(data.frontends.length ? data.frontends.map((f) => row(
+            [f.origin, name(f.kit), f.cors_allowed ? "" : "Not allowed by CORS: its browser calls are refused"],
+            () => send("/origin", { origin: f.origin, kit: null }))) : [empty("No website has a kit yet.")]));
+        $("known").replaceChildren(...data.cors_origins.map((o) => { const option = el("option"); option.value = o; return option; }));
+
+        $("counts").textContent = kits.map(([id, label]) => `${label}: ${data.accounts.assigned[id]}`).join(" · ") +
+            ` · no kit: ${waiting} · admins (never limited): ${data.accounts.admins}`;
+
+        $("rules").replaceChildren(...(data.rules.length ? data.rules.map((r) => row(
+            [name(r.kit), r.request, r.level === "closed" ? "closed" : "needs " + r.level],
+            () => send("/rule", { kit: r.kit, request: r.request, level: null }))) : [empty("No extra limits.")]));
+        $("requests").replaceChildren(...data.requests.map((r) => { const option = el("option", r.level); option.value = r.request; return option; }));
+
+        ["origin-kit", "account-kit", "rest-kit", "rule-kit"].forEach((id) => options($(id), kits));
+        options($("rule-level"), data.rule_levels.map((level) => [level, level === "closed" ? "closed" : "needs " + level]));
+
+        $("changes").replaceChildren(...data.recent_changes.map((c) => el("li", `${new Date(c.at + "Z").toLocaleString()}  ${c.by} ${c.detail}`)));
+    }
+
+    async function send(path, body) {
+        const response = await fetch(api + path, {
+            method: body ? "PUT" : "GET", credentials: "same-origin",
+            headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined,
+        });
+        const answer = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            say(answer.message || "The request failed (" + response.status + ").", "danger");
+            return false;
+        }
+        data = answer;
+        render();
+        if (body) say("Saved. It applies on the next request.", "success");
+        return true;
+    }
+
+    async function preview() {
+        const query = new URLSearchParams({ origin: $("preview-origin").value.trim(), uid: $("preview-uid").value.trim() });
+        const response = await fetch(api + "/preview?" + query, { credentials: "same-origin" });
+        const answer = await response.json().catch(() => ({}));
+        const box = $("preview-result");
+        if (!response.ok) { box.replaceChildren(el("span", answer.message || "The check failed.", "text-danger")); return; }
+        const name = (kit) => data.kits[kit] || kit;
+        const lines = [];
+        lines.push(answer.website.address
+            ? `Website ${answer.website.address}: ${answer.website.recognized ? name(answer.website.kit) : "not listed, so limited as " + name(answer.website.kit)}.`
+            : `No website address: limited as ${name(answer.website.kit)}.`);
+        if (answer.account) lines.push(answer.not_limited ? `Account ${answer.account.uid} is an admin: never limited.`
+            : `Account ${answer.account.uid}: ${answer.account.kit ? name(answer.account.kit) : "no kit, so limited as Vanilla"}.`);
+        lines.push((answer.enforcing ? "" : "Rules are OFF now. Once on: ") + `reaches ${answer.features.length} feature(s): ${answer.features.join(", ")}.`);
+        if (answer.features_lost.length) lines.push(`Not reachable: ${answer.features_lost.join(", ")}.`);
+        if (answer.rules.length) lines.push(`Extra limits: ${answer.rules.map((r) => `${r.request} ${r.level === "closed" ? "closed" : "needs " + r.level} (${name(r.kit)})`).join("; ")}.`);
+        box.replaceChildren(...lines.map((line) => el("div", line)));
+    }
+
+    const on = (id, act) => $(id).addEventListener("submit", (event) => { event.preventDefault(); act(); });
+    on("add-origin", async () => { if (await send("/origin", { origin: $("origin").value, kit: $("origin-kit").value })) $("origin").value = ""; });
+    on("assign-one", async () => { if (await send("/account", { uid: $("uid").value.trim(), kit: $("account-kit").value })) $("uid").value = ""; });
+    on("assign-rest", () => {
+        if (window.confirm(`Give the ${data.accounts.unassigned} account(s) without a kit this kit?`)) send("/account", { unassigned: true, kit: $("rest-kit").value });
+    });
+    on("preview", preview);
+    on("add-rule", async () => { if (await send("/rule", { kit: $("rule-kit").value, request: $("rule-request").value.trim(), level: $("rule-level").value })) $("rule-request").value = ""; });
+    $("toggle").addEventListener("click", () => {
+        if (data.enforcing || window.confirm("Turn the rules on? Unlisted websites, scripts and accounts without a kit become limited as Vanilla.")) {
+            send("", { enforcing: !data.enforcing });
+        }
+    });
+    send("");
+})();
+</script>
+{% endblock %}
+
+{% block background %}
+{% endblock %}

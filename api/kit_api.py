@@ -1,6 +1,7 @@
 """Kit and feature management API (same contract as the Spring backend).
 
-GET    /api/kit                         public: kit, enabled features, role labels, signup role
+GET    /api/kit                         public: kit, enabled features, role labels, signup role; under per-frontend
+                                         kits (frontend_kits.py) those of the website asking
 GET    /api/kit/admin                   admin: + per-feature source, setup guide, readiness
 PUT    /api/kit/admin/features          admin: {"features": {"<id>": true|false}} sets overrides
 DELETE /api/kit/admin/features/<id>     admin: clears an override (the kit decides again)
@@ -16,10 +17,11 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 import features
+import frontend_kits
 import roles
 from __init__ import db
 from api.authorize import token_required
-from model import feature_override
+from model import feature_override, role_setting
 
 kit_api = Blueprint('kit_api', __name__, url_prefix='/api')
 
@@ -42,9 +44,28 @@ def _admin_payload():
     return info
 
 
+def _as_this_frontend(info):
+    """Under per-frontend kits, tell each website its own kit and role names (the features are already narrowed)."""
+    try:
+        if not frontend_kits.saved()[0]:
+            return info
+        kit, recognized = frontend_kits.frontend_of_request()
+    except Exception:
+        return info   # the features are already down to core, and the failure is logged
+    preset = features.load_catalog()['kits'][kit]
+    renamed = role_setting.read_settings()
+    labels = {rid: {'label': (renamed.get(roles.flask_role(rid)) or {}).get('label') or preset['roles'][rid]['label']}
+              for rid in roles.ROLE_IDS}
+    info.update(kit=kit, kit_name=preset['name'], roles={**info['roles'], **labels},
+                frontend={'kit': kit, 'recognized': recognized})
+    return info
+
+
 @kit_api.route('/kit', methods=['GET'])
 def get_kit():
-    return jsonify(features.kit_info())
+    response = jsonify(_as_this_frontend(features.kit_info()))
+    response.vary.add('Origin')   # the answer can differ between websites
+    return response
 
 
 @kit_api.route('/kit/admin', methods=['GET'])

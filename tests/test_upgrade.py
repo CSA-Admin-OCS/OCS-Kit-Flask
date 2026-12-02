@@ -227,16 +227,30 @@ def test_a_rebuild_replaces_a_stale_version_and_clears_a_failure(engine, migrati
     assert run.backups() == []
 
 
-def test_a_new_migration_holds_the_difference_from_the_models(app, migrations):
+def test_a_new_migration_holds_the_difference_from_the_models(app, tmp_path):
     from __init__ import db
+    folder = str(tmp_path / 'all-migrations')               # a copy of the real ones: they build today's models
+    shutil.copytree(db_schema.MIGRATIONS, folder, ignore=shutil.ignore_patterns('__pycache__'))
     metadata = sa.MetaData()
     for table in db.metadata.tables.values():
         table.to_metadata(metadata)
     metadata.tables['sections'].append_column(sa.Column('nickname', sa.String(20)))
-    path = db_schema.new_migration('add a section nickname', metadata, migrations)
+    expected = f'{int(db_schema.head()) + 1:04d}_'
+    path = db_schema.new_migration('add a section nickname', metadata, folder)
     with open(path) as file:
         text = file.read()
-    assert os.path.basename(path).startswith('0002_') and "'nickname'" in text and 'create_table' not in text
+    assert os.path.basename(path).startswith(expected) and "'nickname'" in text and 'create_table' not in text
+
+
+def test_a_database_from_the_last_release_gains_the_frontend_tables_and_keeps_its_data(engine, run, tmp_path):
+    """The first real upgrade: 0001 (as released in v0.3.0) to 0002."""
+    db_schema._migrate(engine, '0001', db_schema.MIGRATIONS)
+    sql(engine, "INSERT INTO sections (_name, _abbreviation) VALUES ('Keep me', 'KEEP')")
+    db_schema.upgrade(engine, backup_dir=str(tmp_path / 'backups'), say=lambda line: None)
+    assert db_schema.recorded(engine) == db_schema.head() and kept(engine)
+    assert 'kit' in columns(engine, 'users')
+    assert {'frontend_setting', 'frontend_origin', 'kit_rule', 'frontend_audit'} <= set(sa.inspect(engine).get_table_names())
+    assert [p.name.startswith('pre-upgrade-') for p in (tmp_path / 'backups').iterdir()] == [True]
 
 
 # --- the commands and where they run -------------------------------------------------------------------------------
