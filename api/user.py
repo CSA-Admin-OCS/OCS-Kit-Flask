@@ -12,6 +12,7 @@ from api.authorize import token_required
 from model.user import User, delete_account, meets_password_rule, pick_organization, WeakPasswordError
 from model.github import GitHubUser
 import features
+import frontend_kits
 import os
 import re
 
@@ -151,7 +152,7 @@ class UserAPI:
                     user["password"] = app.config['DEFAULT_PASSWORD']
                     
                     # Simulate a POST request to the single user creation endpoint
-                    response = client.post('/api/user', json=user)
+                    response = client.post('/api/user', json=user, environ_overrides={frontend_kits.INTERNAL: True})
                     
                     if response.status_code != 200:  # Assuming success status code is 200
                         results['errors'].append(response.get_json())

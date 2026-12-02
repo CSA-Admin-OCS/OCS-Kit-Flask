@@ -249,12 +249,24 @@ def base_features():
     return always_on_features() if degraded() else list(_base_state()[2])
 
 
+_narrow_provider = None
+
+
+def set_narrow_provider(fn):
+    """fn() -> the features this request may use, or None for all (frontend_kits.py). It only ever takes away."""
+    global _narrow_provider
+    _narrow_provider = fn
+
+
 def enabled_features():
-    """Effective enabled features, admin overrides included; always-on only when degraded."""
+    """Effective enabled features, admin overrides included; always-on only when degraded. Within a request, only
+    those this frontend and account may use."""
     kit, override_map, failure = _runtime()
     if failure is not None:
         return always_on_features()
-    return apply_overrides((resolve(kit) if kit else _state())[2], override_map)
+    enabled = apply_overrides((resolve(kit) if kit else _state())[2], override_map)
+    allowed = _narrow_provider() if _narrow_provider else None
+    return enabled if allowed is None else [f for f in enabled if f in allowed or f == CORE]
 
 
 def is_enabled(fid):

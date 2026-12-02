@@ -187,6 +187,12 @@
     "GET /api/export/topics",
     "GET /api/export/user_personas",
     "GET /api/export/users",
+    "GET /api/frontends",
+    "PUT /api/frontends",
+    "PUT /api/frontends/account",
+    "PUT /api/frontends/origin",
+    "GET /api/frontends/preview",
+    "PUT /api/frontends/rule",
     "DELETE /api/id/pfp",
     "GET /api/kit/admin",
     "PUT /api/kit/admin/features",
@@ -212,6 +218,7 @@
     "PUT /api/user/role",
     "POST /api/users",
     "GET /cors/",
+    "GET /frontends/",
     "GET /permissions/",
     "GET /persona/",
     "GET /roles/",
@@ -246,6 +253,13 @@
     "POST /api/roles",
     "PUT /api/roles/<string:role_name>",
     "DELETE /api/roles/<string:role_name>",
-    "PUT /api/user/role"
+    "PUT /api/user/role",
+    "GET /frontends/",
+    "GET /api/frontends",
+    "PUT /api/frontends",
+    "PUT /api/frontends/origin",
+    "PUT /api/frontends/account",
+    "PUT /api/frontends/rule",
+    "GET /api/frontends/preview"
   ]
 }

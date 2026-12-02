@@ -37,7 +37,7 @@ import os
 import re
 import sys
 
-from flask import abort, current_app, request
+from flask import abort, current_app, has_request_context, request
 from flask_login import current_user
 
 import roles
@@ -132,6 +132,12 @@ def effective_level(method, rule):
     return permission_override.read_override(line) or file_level
 
 
+def _for_this_frontend(method, rule, level):
+    """The level a request needs from this caller under per-frontend kits: the same or higher, or 'closed'."""
+    import frontend_kits  # imported late: it needs the database
+    return frontend_kits.required(request_line(method, rule), level)
+
+
 def caller_rank(user):
     """How much a caller is trusted on the permission levels: 0 for no account, else 3 for an L1 role down to 0
     for an L4 role, from the role's tier (roles.py)."""
@@ -148,9 +154,11 @@ def may_make(method, rule, user):
     False when the request is unlisted or the stored levels cannot be read."""
     try:
         level = effective_level(method, rule)
+        if level is not None and has_request_context():
+            level = _for_this_frontend(method, rule, level)
     except Exception:
         return False
-    return level is not None and caller_rank(user) >= RANK[level]
+    return level in RANK and caller_rank(user) >= RANK[level]
 
 
 def _refuse(message, status):
@@ -194,11 +202,15 @@ def check_access():
         return None  # a CORS preflight carries no login; no route matched; static files are public
     try:
         level = effective_level(request.method, rule.rule)
+        if level is not None:
+            level = _for_this_frontend(request.method, rule.rule, level)
     except Exception:
         current_app.logger.exception('permissions: the levels an admin set cannot be read')
         return _refuse('Permissions cannot be read right now. Try again shortly.', 503)
     if level is None:
         return _unlisted(rule)
+    if level == 'closed':
+        return _refuse(f'{request.method} {rule.rule} is not available to this frontend or account.', 403)
     open_to_anyone = RANK[level] == 0
     if open_to_anyone:
         return None

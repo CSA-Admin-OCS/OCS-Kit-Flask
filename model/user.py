@@ -207,6 +207,9 @@ class User(db.Model, UserMixin):
     # a stolen JWT or session cookie stops working the moment this account's password is
     # reset, instead of staying valid for the rest of its lifetime.
     token_version = db.Column(db.Integer, default=0, nullable=False)
+    # The kit that limits this account under per-frontend kits (frontend_kits.py). Only admins set it: update() never
+    # reads it, so no request that changes an account's own details can.
+    kit = db.Column(db.String(32), nullable=True)
 
     # Define many-to-many relationship with Section model through UserSection table
     # Overlaps setting silences SQLAlchemy warnings about multiple relationship paths

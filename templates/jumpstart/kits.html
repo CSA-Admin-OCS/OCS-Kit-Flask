@@ -88,6 +88,17 @@ turning a feature off and on. Seed functions never create accounts. Functions th
 only always-on features answer, and every attempt to change features answers 503. Every request tries to read again, so it recovers by itself the moment the database answers, and the error is logged once per outage rather than once per request.</p>
 {% endcall %}
 
+{{ topic("Several websites, one backend") }}
+{% call section("A kit per website and account") %}
+<p>The Frontends page (<code class="route">GET /frontends/</code>) lets one backend serve a Vanilla, an Education and a Business website at once. It is <b>off until an admin turns it on</b>. An admin gives each website's origin a kit and each account a kit.</p>
+<p>While on, a request gets only what the backend, the website's kit <b>and</b> the account's kit all allow: features outside answer 404, and per-kit rules can raise a request's level or close it, never lower it. A website or account with no kit is limited as Vanilla, including new sign-ups, scripts and other servers. Admin accounts are not limited. <code class="route">GET /api/kit</code> tells each website its own kit and role names.</p>
+{% endcall %}
+{% call section("What it does and does not protect") %}
+<p>A web page cannot fake which website it is, but a script can send any origin, so the account's kit is what holds. What is open to anyone stays open to anyone claiming the right origin. All kits share one database: this limits what may be done, not which records are seen.</p>
+<p>A browser sends no origin when it loads one of the backend's own pages, so those are limited as Vanilla for everyone but admins.</p>
+<p>Before turning the rules on, the page's <b>Check a caller</b> shows what a given website and account would get (<code class="route">GET /api/frontends/preview</code>), and the rules cost a few extra database reads on each request.</p>
+{% endcall %}
+
 {{ topic("Checking it") }}
 {% call section("Inspecting the feature setup") %}
 <p><code class="cmd">python -m features --list</code> prints the kits, the categories and every feature with whether it is on. <code class="cmd">python -m features --check</code> validates the catalog against the code and exits non-zero on a problem:
@@ -95,5 +106,5 @@ unknown categories or labels, a blueprint or model that does not import, a bluep
 into another feature's blueprint, and drift from the canonical catalog when that is present. The format of the file is in {{ ref('catalog-file') }}.</p>
 {% endcall %}
 
-{{ files('features.py', 'kits/catalog.json', 'model/feature_override.py', 'api/kit_api.py') }}
+{{ files('features.py', 'kits/catalog.json', 'frontend_kits.py', 'model/feature_override.py', 'api/kit_api.py') }}
 {% endblock %}

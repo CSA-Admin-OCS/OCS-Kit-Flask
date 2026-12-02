@@ -2,6 +2,32 @@
 
 All notable changes to the OCS-in-a-Kit backend, newest first. Dates are year-month-day. **Breaking** marks a change that may need action when you update.
 
+## Upgrading from v0.3.0
+
+This release changes database tables, so back up first.
+
+- Docker upgrades the database at start. Without Docker, run `python scripts/db_upgrade.py`.
+- With MySQL in Docker, take your own snapshot and set `ALLOW_NO_BACKUP=true` for that one start, or the container refuses to start.
+
+## Unreleased · 2026-12-01 · A kit for each website
+
+Areas: Administration, Security, Database
+
+One backend can now serve Vanilla, Education and Business websites, each with its own limits.
+
+### Added
+
+- A Frontends page to give each website and account a kit, and to raise or close requests per kit. It is off until an admin turns it on.
+- On that page, a check of what a given website and account would get, before the rules are on.
+
+### Changed
+
+- **Breaking:** The database gains four tables and a `kit` column on accounts, so this update must upgrade the database. With MySQL in Docker it needs your own snapshot and `ALLOW_NO_BACKUP=true`.
+
+### Known issues
+
+- The kits share one database, and a script can claim to be any website. Account kits are what hold against that.
+
 ## Upgrading to v0.3.0
 
 From `v0.2.0` or `v0.1.0`, back up `./instance` and your MySQL database, then:
