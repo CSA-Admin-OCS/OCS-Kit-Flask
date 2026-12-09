@@ -26,9 +26,11 @@
     "POST /login",
     "GET /logout",
     "GET /uploads/<path:filename>",
-    "GET /api/business-site"
+    "GET /api/business-site",
+    "GET /api/business-site/calendar/public"
   ],
   "member": [
+    "GET /api/business-site/calendar/shared",
     "POST /api/ainpc/greeting",
     "POST /api/ainpc/prompt",
     "POST /api/ainpc/reset",
@@ -125,6 +127,10 @@
     "POST /run/python"
   ],
   "staff": [
+    "GET /api/business-site/calendar/manage",
+    "POST /api/business-site/calendar/manage",
+    "PUT /api/business-site/calendar/manage/<event_id>",
+    "DELETE /api/business-site/calendar/manage/<event_id>",
     "GET /api/analytics/github/org/<string:org_name>/repos",
     "GET /api/analytics/github/org/<string:org_name>/users",
     "POST /api/classrooms/",

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from __init__ import db
 from api.authorize import auth_required
 from model.business_site import BusinessSite
-from roles import admin_role
+from roles import admin_role, member_role, staff_role
 
 business_site = Blueprint("business_site", __name__, url_prefix="/api/business-site")
 
@@ -69,6 +69,8 @@ def normalize(data):
             raise ValueError("Events must end after they start and after their scheduled publication.")
         if type(event.get("published")) is not bool:
             raise ValueError("published must be true or false.")
+        if type(event.get("shared", False)) is not bool:
+            raise ValueError("shared must be true or false.")
         events.append({
             "id": event_id,
             "title": text_field(event, "title", 120, required=True),
@@ -78,6 +80,7 @@ def normalize(data):
             "ends": ends,
             "publish": publish,
             "published": event["published"],
+            "shared": event.get("shared", False),
             "photos": [
                 {"url": image_url(photo), "alt": text_field(photo, "alt", 180, required=True)}
                 for photo in objects(event, "photos", 12)
@@ -125,7 +128,7 @@ def public_site():
     return response({
         **content,
         "events": [
-            {key: value for key, value in event.items() if key != "photos"}
+            {key: value for key, value in event.items() if key not in ("photos", "shared")}
             for event in events if event["ends"] > now_string
         ],
         "gallery": sorted(
@@ -154,7 +157,112 @@ def save_site():
     except ValueError as error:
         return {"message": str(error)}, 400
 
-    revision = data["revision"]
+    return save_content(data["revision"], content)
+
+
+@business_site.get("/calendar/public")
+def public_calendar():
+    _, content = load()
+    now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    return response(calendar_entries(
+        event for event in content["events"] if event["published"] and event["publish"] <= now
+    ))
+
+
+@business_site.get("/calendar/shared")
+@auth_required(member_role())
+def shared_calendar():
+    _, content = load()
+    return response(calendar_entries(event for event in content["events"] if event.get("shared")))
+
+
+def calendar_entries(events):
+    return [
+        {key: event[key] for key in ("id", "title", "description", "location", "starts", "ends")}
+        for event in events
+    ]
+
+
+@business_site.get("/calendar/manage")
+@auth_required(staff_role())
+def calendar_access():
+    return response({"canSchedule": True})
+
+
+@business_site.post("/calendar/manage")
+@auth_required(staff_role())
+def schedule_events():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {"message": "Send the events to schedule as JSON."}, 400
+    revision, content = load()
+    try:
+        entries = objects(data, "events", 52)
+        if not entries or any(not (entry.get("shared") is True or entry.get("published") is True)
+                              for entry in entries):
+            raise ValueError("Choose a calendar for each event.")
+        additions = normalize({**content, "events": entries})["events"]
+        existing = {entry["id"]: entry for entry in content["events"]}
+        if any(entry["id"] in existing and existing[entry["id"]] != entry for entry in additions):
+            return {"message": "An event with this ID was already saved."}, 409
+        additions = [entry for entry in additions if entry["id"] not in existing]
+        if additions:
+            updated = normalize({**content, "events": content["events"] + additions})
+            saved = save_content(revision, updated)
+            if isinstance(saved, tuple):
+                return saved
+    except ValueError as error:
+        return {"message": str(error)}, 400
+    return response({"scheduled": len(entries)})
+
+
+@business_site.put("/calendar/manage/<event_id>")
+@auth_required(staff_role())
+def update_calendar_event(event_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {"message": "Send the updated event as JSON."}, 400
+    revision, content = load()
+    index = next((i for i, entry in enumerate(content["events"]) if entry["id"] == event_id), None)
+    if index is None:
+        return {"message": "Event not found."}, 404
+    existing = content["events"][index]
+    merged = {
+        **existing,
+        **{k: data[k] for k in ("title", "description", "location", "starts", "ends", "publish", "published", "shared")
+           if k in data},
+        "id": event_id,
+        "photos": existing.get("photos", []),
+    }
+    if not (merged.get("shared") is True or merged.get("published") is True):
+        return {"message": "Choose a calendar for this event."}, 400
+    try:
+        events = list(content["events"])
+        events[index] = merged
+        updated = normalize({**content, "events": events})
+        saved = save_content(revision, updated)
+        if isinstance(saved, tuple):
+            return saved
+    except ValueError as error:
+        return {"message": str(error)}, 400
+    return response({"updated": event_id})
+
+
+@business_site.delete("/calendar/manage/<event_id>")
+@auth_required(staff_role())
+def delete_calendar_event(event_id):
+    revision, content = load()
+    events = [entry for entry in content["events"] if entry["id"] != event_id]
+    if len(events) == len(content["events"]):
+        return {"message": "Event not found."}, 404
+    updated = normalize({**content, "events": events})
+    saved = save_content(revision, updated)
+    if isinstance(saved, tuple):
+        return saved
+    return response({"deleted": event_id})
+
+
+def save_content(revision, content):
     conflict = {"message": "Another edit was saved first. Reload the editor before saving again."}
     if revision == 0:
         db.session.add(BusinessSite(id=1, revision=1, content=content))
