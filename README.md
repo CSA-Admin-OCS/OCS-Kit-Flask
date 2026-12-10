@@ -346,4 +346,9 @@ If you add a model, also add it to `MIGRATED_MODELS` and the export/import endpo
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Based on the Open Coding Society project.
+
+Third-party code included in this repository, also under the MIT license:
+
+- [three.js](https://threejs.org) r119 (`static/js/three.r119.min.js`), Copyright © 2010-2020 three.js authors
+- [Vanta.js](https://www.vantajs.com) (`static/js/vanta.*.min.js`), Copyright © 2020 Teng Bao
