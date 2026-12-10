@@ -29,6 +29,7 @@ curl -b jar http://localhost:8587/api/id{% endcall %}
     <tr><td>500</td><td>a bug or an unexpected failure</td><td>Flask</td></tr>
     <tr><td>502, 504</td><td>the code runner could not be reached, or timed out</td><td>the code routes</td></tr>
     <tr><td>503</td><td>settings an admin saved cannot be read, or cannot be saved</td><td>the permission check, the admin APIs</td></tr>
+    <tr><td>597</td><td>Outdated Database: the database is older than the code. This backend's own code, not a registered one</td><td>the check before all others</td></tr>
 </table>
 {% endcall %}
 

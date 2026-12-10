@@ -47,8 +47,9 @@ Remember a refusal such as a 401 also carries the headers, so a CORS error after
 </ul>
 {% endcall %}
 
-{% call section("The log says the database is behind this code") %}
-<p>The code was updated without upgrading the database. Run <code class="cmd">python scripts/db_upgrade.py</code> and restart. Docker does this itself.</p>
+{% call section("597 Outdated Database") %}
+<p>The code was updated without upgrading the database, so every request is answered 597: pages say what to run, and the API answers in JSON. The log also says the database is behind this code. Run <code class="cmd">python scripts/db_upgrade.py</code>; the running backend notices within a few seconds, with no restart. Docker upgrades at every start.</p>
+<p>597 is this backend's own status code. Anything that does not know it treats it as a server error.</p>
 {% endcall %}
 
 {% call section("Refusal to start in production") %}

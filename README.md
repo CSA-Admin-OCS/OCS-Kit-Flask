@@ -352,6 +352,7 @@ python scripts/db_upgrade.py status   # where the database stands
 - When there are migrations to apply, it first backs up the database to `instance/backups/` (SQLite copy, or `mysqldump`). The Docker image has no `mysqldump`, so with MySQL take your own snapshot and set `ALLOW_NO_BACKUP=true` for that one start, then remove it.
 - If a migration fails, restore the backup it names, delete `instance/backups/UPGRADE_FAILED` and upgrade again. Nothing is upgraded while that file exists, so a restarting container cannot make things worse. There are no downgrades.
 - A database upgraded by a newer release is refused.
+- While a running backend's database is older than its code, every request is answered **597 Outdated Database** (this backend's own status code): pages say what to run, the API answers in JSON, and the upgrade is noticed within seconds, with no restart.
 - Run one instance of the backend while upgrading; several upgrading the same database at once is not coordinated.
 
 **Changing a model:** run `python scripts/db_upgrade.py new "what changed"`, read the file it writes in `migrations/versions/` (a renamed column appears as one dropped and one added, which would lose its data) and commit it with the change. A test fails when the models and the migrations disagree.

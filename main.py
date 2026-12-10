@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from __init__ import app, db, login_manager  # Key Flask objects 
 import features  # kit feature registry; kits/catalog.json says what belongs to each feature
 import db_schema  # the database's recorded version (scripts/db_upgrade.py upgrades it)
+import outdated_database  # 597 while the database is older than the code
 import roles  # role names and per-kit labels from kits/catalog.json
 import permissions  # who may make each request, from permissions.json
 from api.authorize import admin_page_required, staff_page_required
@@ -36,6 +37,8 @@ features.set_narrow_provider(frontend_kits.allowed_features)
 # API endpoints: every feature's blueprints are registered, and a request to a blueprint whose
 # feature(s) are disabled right now gets 404 (see kits/catalog.json, features.py).
 # Validate the mapping with: python -m features --check
+# First of all checks: while the database is older than the code, every request is answered 597 Outdated Database
+outdated_database.init_app(app, db)
 _registered = features.register_blueprints(app)
 
 with app.app_context():

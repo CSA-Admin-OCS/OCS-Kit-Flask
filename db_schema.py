@@ -116,6 +116,30 @@ def adoption_check(engine, directory=MIGRATIONS):
     return problems, notes
 
 
+def missing(engine, metadata):
+    """The tables and columns the models have that the database lacks, as 'table' or 'table.column'."""
+    inspector = sa.inspect(engine)
+    existing = set(inspector.get_table_names())
+    found = []
+    for name, table in sorted(metadata.tables.items()):
+        if name not in existing:
+            found.append(name)
+            continue
+        have = {column['name'] for column in inspector.get_columns(name)}
+        found += [f'{name}.{column.name}' for column in table.columns if column.name not in have]
+    return found
+
+
+def outdated(engine, metadata, directory=MIGRATIONS):
+    """Whether the database is too old for this code to serve requests: migrations are pending, or, for one with no
+    recorded version, something the models need is missing. A complete database without a version (built straight from
+    the models) is not outdated, and neither is an empty one, which scripts/db_init.py has yet to set up."""
+    found = state(engine, directory)
+    if found == BEHIND:
+        return True
+    return found == UNVERSIONED and bool(missing(engine, metadata))
+
+
 def warning(engine, directory=MIGRATIONS):
     """What to tell someone starting the app on this database, or None."""
     found = state(engine, directory)
