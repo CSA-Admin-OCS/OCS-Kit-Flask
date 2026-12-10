@@ -13,7 +13,7 @@ Which features are enabled:
      _runtime()): falling back to the environment would bring back what an admin disabled.
 
 
-    KIT       starting preset: vanilla | education | business
+    KIT       starting preset: website | education | business (vanilla is the old name of website)
               (unset = 'default': every feature on, as before kits existed)
     FEATURES  customizes the preset:
                 "+finance-sim,-hallpass"  add/remove relative to KIT
@@ -90,6 +90,16 @@ def _expand(ids, all_ids, where):
     return out
 
 
+# Kits that were renamed: the old name is still accepted wherever a kit is named (KIT, the APIs, stored settings)
+KIT_RENAMES = {'vanilla': 'website'}
+
+
+def kit_id(name):
+    """A kit's current id: an old name replaced by the new one. Anything else is unchanged, so an unknown kit is still
+    refused where it is checked. (KIT in the environment is also trimmed and lower-cased; the APIs are exact.)"""
+    return KIT_RENAMES.get(name, name) if isinstance(name, str) else name
+
+
 def resolve(kit=None, features=None, catalog=None):
     """Return (kit_name, customized, ordered list of enabled feature ids).
 
@@ -98,7 +108,7 @@ def resolve(kit=None, features=None, catalog=None):
     catalog = catalog or load_catalog()
     all_ids = feature_ids(catalog)
     kits = catalog['kits']
-    kit = (kit or '').strip().lower()
+    kit = kit_id((kit or '').strip().lower())
     tokens = [t.strip() for t in (features or '').split(',') if t.strip()]
 
     if kit and kit not in kits:
@@ -200,7 +210,7 @@ def set_kit_provider(fn):
 def stored_kit():
     """The kit an admin applied at runtime, or None to follow KIT/FEATURES (and when it cannot
     be read: callers that gate features use enabled_features(), which goes to always-on only)."""
-    return _runtime()[0]
+    return kit_id(_runtime()[0])
 
 
 def _base_state():

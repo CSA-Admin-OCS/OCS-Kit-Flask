@@ -219,6 +219,7 @@ def apply_kit(kit, actor):
     """Make kit the active preset and drop every override, in one transaction. Raises ValueError
     with a message for the client on an unknown kit. Applying the active kit again resets it."""
     kits = features.load_catalog()['kits']
+    kit = features.kit_id(kit)
     if not isinstance(kit, str) or kit not in kits:
         raise ValueError(f"Unknown kit {kit!r}. Valid kits: {', '.join(kits)}")
     _require_readable_state()

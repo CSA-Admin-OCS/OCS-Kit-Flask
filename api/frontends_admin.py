@@ -6,7 +6,7 @@ PUT /api/frontends           admin: {"enforcing": true|false}
 PUT /api/frontends/origin    admin: {"origin": "https://school.example.org", "kit": "education"}; kit null forgets it
 PUT /api/frontends/account   admin: {"uid": "ada", "kit": "education"} (null takes it away), or
                                     {"unassigned": true, "kit": "education"} for every account that has none
-PUT /api/frontends/rule      admin: {"kit": "vanilla", "request": "GET /api/user", "level": "staff"|"closed"|null}
+PUT /api/frontends/rule      admin: {"kit": "website", "request": "GET /api/user", "level": "staff"|"closed"|null}
 GET /api/frontends/preview   admin: ?origin=https://school.example.org&uid=ada: what that website and account would get,
                                     whether the rules are on yet or not
 
@@ -75,6 +75,7 @@ def _body(*needed):
 def _kit(value, may_be_none=True):
     if value is None and may_be_none:
         return None
+    value = features.kit_id(value)
     if value not in frontend_kits.kits():
         raise ValueError(f'kit must be one of: {", ".join(frontend_kits.kits())}')
     return value

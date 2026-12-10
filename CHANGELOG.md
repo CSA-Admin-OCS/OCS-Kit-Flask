@@ -9,6 +9,17 @@ This release changes database tables, so back up first.
 - Docker upgrades the database at start. Without Docker, run `python scripts/db_upgrade.py`.
 - With MySQL in Docker, take your own snapshot and set `ALLOW_NO_BACKUP=true` for that one start, or the container refuses to start.
 
+## Unreleased · 2026-12-07 · Vanilla is now Website
+
+Areas: Features, Administration, Database
+
+The kit called Vanilla is now called Website, matching the three OCS-in-a-Kit products: Website, Business and Education. A Website site is static and needs no backend; on a backend, this kit still means core only.
+
+### Changed
+
+- **Breaking:** `GET /api/kit` reports `website` where it reported `vanilla`. A website or script that compares the kit name should accept both until it is updated.
+- `KIT=vanilla`, the kit APIs and old backups still accept `vanilla`, and the startup log asks to change `.env`. Upgrading the database renames it wherever it is stored.
+
 ## Unreleased · 2026-12-03 · A clear answer for an outdated database
 
 Areas: Database, API
@@ -16,6 +27,7 @@ Areas: Database, API
 ### Changed
 
 - **Breaking:** While the database is older than the code, every request is answered `597 Outdated Database`, with the command to run, instead of failing with a stack trace. 597 is this backend's own status code: monitoring should treat it as a server error.
+
 
 ## Unreleased · 2026-12-01 · A kit for each website
 

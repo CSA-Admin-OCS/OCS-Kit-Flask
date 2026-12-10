@@ -34,7 +34,7 @@ def _catalog():
 def kit_config():
     """The active kit's roles/signup_role: the kit an admin applied, else KIT, else
     flask.default_kit. Read on every call, so labels follow a kit switch immediately."""
-    kit = features.stored_kit() or (os.environ.get('KIT') or '').strip().lower()
+    kit = features.stored_kit() or features.kit_id((os.environ.get('KIT') or '').strip().lower())
     if kit:
         return _catalog()['kits'][kit]  # an unknown KIT already failed in features.resolve()
     return _catalog()['flask']['default_kit']

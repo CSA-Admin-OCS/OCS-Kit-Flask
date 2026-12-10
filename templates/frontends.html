@@ -13,9 +13,9 @@
 <div class="container mt-5 mb-5 fk-page">
     <h1>Frontends</h1>
     <p class="text-muted">
-        One backend can serve a Vanilla, an Education and a Business website, each with its own limits. While the rules
+        One backend can serve an Education and a Business website, each with its own limits. While the rules
         are <b>on</b>, a request gets only what the backend allows <b>and</b> the website's kit allows <b>and</b> the
-        signed-in account's kit allows. A website or account with no kit is limited as <b>Vanilla</b>. Admin accounts
+        signed-in account's kit allows. A website or account with no kit is limited to <b>core only</b> (the Website kit). Admin accounts
         are not limited.
     </p>
     <p class="text-muted small">
@@ -148,8 +148,8 @@
         $("toggle").disabled = false;
         const waiting = data.accounts.unassigned;
         $("warning").textContent = data.enforcing
-            ? "Websites and accounts without a kit are limited as Vanilla."
-            : `Nothing is limited. Turning on limits unlisted websites, scripts and ${waiting} account(s) without a kit as Vanilla.`;
+            ? "Websites and accounts without a kit are limited to core only."
+            : `Nothing is limited. Turning on limits unlisted websites, scripts and ${waiting} account(s) without a kit to core only.`;
 
         $("origins").replaceChildren(...(data.frontends.length ? data.frontends.map((f) => row(
             [f.origin, name(f.kit), f.cors_allowed ? "" : "Not allowed by CORS: its browser calls are refused"],
@@ -198,7 +198,7 @@
             ? `Website ${answer.website.address}: ${answer.website.recognized ? name(answer.website.kit) : "not listed, so limited as " + name(answer.website.kit)}.`
             : `No website address: limited as ${name(answer.website.kit)}.`);
         if (answer.account) lines.push(answer.not_limited ? `Account ${answer.account.uid} is an admin: never limited.`
-            : `Account ${answer.account.uid}: ${answer.account.kit ? name(answer.account.kit) : "no kit, so limited as Vanilla"}.`);
+            : `Account ${answer.account.uid}: ${answer.account.kit ? name(answer.account.kit) : "no kit, so core only"}.`);
         lines.push((answer.enforcing ? "" : "Rules are OFF now. Once on: ") + `reaches ${answer.features.length} feature(s): ${answer.features.join(", ")}.`);
         if (answer.features_lost.length) lines.push(`Not reachable: ${answer.features_lost.join(", ")}.`);
         if (answer.rules.length) lines.push(`Extra limits: ${answer.rules.map((r) => `${r.request} ${r.level === "closed" ? "closed" : "needs " + r.level} (${name(r.kit)})`).join("; ")}.`);
@@ -214,7 +214,7 @@
     on("preview", preview);
     on("add-rule", async () => { if (await send("/rule", { kit: $("rule-kit").value, request: $("rule-request").value.trim(), level: $("rule-level").value })) $("rule-request").value = ""; });
     $("toggle").addEventListener("click", () => {
-        if (data.enforcing || window.confirm("Turn the rules on? Unlisted websites, scripts and accounts without a kit become limited as Vanilla.")) {
+        if (data.enforcing || window.confirm("Turn the rules on? Unlisted websites, scripts and accounts without a kit become limited to core only.")) {
             send("", { enforcing: !data.enforcing });
         }
     });

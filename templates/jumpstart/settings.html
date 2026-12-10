@@ -23,7 +23,7 @@ A test compares this chapter with the settings the code actually reads, in both 
 {% call section("Kit and features") %}
 <table>
     <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
-    <tr><td><code class="env">KIT</code></td><td>(none: everything on)</td><td><code>vanilla</code>, <code>education</code> or <code>business</code>. See {{ ref('kits') }}.</td></tr>
+    <tr><td><code class="env">KIT</code></td><td>(none: everything on)</td><td><code>website</code>, <code>education</code> or <code>business</code> (<code>vanilla</code>, the old name of website, still works). See {{ ref('kits') }}.</td></tr>
     <tr><td><code class="env">FEATURES</code></td><td>(none)</td><td>Adjusts or replaces the kit: <code>+id,-id</code>, an explicit list, or <code>*</code>.</td></tr>
     <tr><td><code class="env">KIT_CANONICAL_CATALOG</code></td><td>../OCS-Kit/kits/catalog.json</td><td>Where the feature checker finds the shared catalog to compare with. Only used by <code class="cmd">python -m features --check</code>, and only in a development checkout.</td></tr>
 </table>
