@@ -1,4 +1,4 @@
-"""Per-frontend kits: one backend serving Vanilla, Education and Business sites, each with its own limits.
+"""Per-frontend kits: one backend serving Education and Business sites, each with its own limits.
 
 A browser says which website is calling (the Origin header). An admin gives each website's address a kit, and each
 account a kit, on the Frontends page. While the rules are ON, a request gets only what ALL of these allow:
@@ -8,7 +8,7 @@ account a kit, on the Frontends page. While the rules are ON, a request gets onl
     the account      the same, for the kit of the account that is signed in
 
 They only ever take away. A caller whose address has no kit (a script, a new site, no Origin at all) is limited as
-Vanilla, and so is an account that has not been given a kit. Admin accounts are not limited, so the admins can never
+Website: core only. So is an account that has not been given a kit. Admin accounts are not limited, so the admins can never
 lock themselves out. The rules are OFF until an admin turns them on, so installing this changes nothing.
 
 What it does and does not protect: a web page cannot fake its Origin, but a script can send any it likes. That is why
@@ -26,7 +26,7 @@ import permissions
 import roles
 from model import frontend_kit
 
-UNKNOWN_KIT = 'vanilla'   # an unrecognized frontend, and an account with no kit
+UNKNOWN_KIT = 'website'   # an unrecognized frontend, and an account with no kit: core only
 INTERNAL = 'ocs.internal'  # set in the WSGI environment of a request the backend makes to itself; no client can send it
 CLOSED = 'closed'         # a rule that takes a request away altogether
 

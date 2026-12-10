@@ -1,7 +1,7 @@
 """Per-frontend kits: one backend, limits by which website is calling and by the account's kit (frontend_kits.py).
 
 The kit under test is Education. In these tests: /api/study belongs to the 'assignments' feature (in the Education kit,
-not in Business or Vanilla), /api/gemini/health to 'ai-chatbot' (Education and Business), /api/user to 'core' (all)."""
+not in Business or Website), /api/gemini/health to 'ai-chatbot' (Education and Business), /api/user to 'core' (all)."""
 import pytest
 
 import frontend_kits
@@ -46,7 +46,7 @@ def give(admin, uid, kit):
 def test_off_by_default_nothing_is_limited_even_with_addresses_and_rules_saved(app, admin):
     assert admin.client.get('/api/frontends').get_json()['enforcing'] is False
     admin('/origin', origin=BIZ, kit='business')
-    admin('/rule', kit='vanilla', request='GET /api/user', level='closed')
+    admin('/rule', kit='website', request='GET /api/user', level='closed')
     for origin in (None, UNKNOWN, BIZ):
         assert get(app.test_client(), STUDY, origin) == 200
         assert get(login(app, MEMBER), CORE, origin) == 200
@@ -55,7 +55,7 @@ def test_off_by_default_nothing_is_limited_even_with_addresses_and_rules_saved(a
 
 # --- who is limited to what ----------------------------------------------------------------------------------------
 
-def test_a_visitor_gets_the_kit_of_the_website_calling_and_an_unknown_one_gets_vanilla(app, on):
+def test_a_visitor_gets_the_kit_of_the_website_calling_and_an_unknown_one_gets_website(app, on):
     assert get(app.test_client(), STUDY, EDU) == 200
     for origin in (BIZ, UNKNOWN, None):
         assert get(app.test_client(), STUDY, origin) == 404, origin
@@ -70,7 +70,7 @@ def test_an_account_gets_only_what_its_kit_and_the_websites_kit_both_allow(app, 
     assert (get(client, STUDY, UNKNOWN), get(client, AI, UNKNOWN)) == (404, 404)
 
 
-@pytest.mark.parametrize('account_kit', [None, 'vanilla', 'business'])
+@pytest.mark.parametrize('account_kit', [None, 'website', 'business'])
 def test_claiming_a_more_generous_website_does_not_help_an_account(app, on, account_kit):
     """A script can send any Origin: the account's own kit still limits it."""
     if account_kit:
@@ -97,7 +97,7 @@ def test_an_account_cannot_give_itself_a_kit(app, on):
     with app.app_context():
         assert User.query.filter_by(_uid=MEMBER).first().kit is None
         newcomer = User.query.filter_by(_uid='kit-newcomer').first()
-        assert newcomer is not None and newcomer.kit is None           # new accounts start as Vanilla
+        assert newcomer is not None and newcomer.kit is None           # new accounts start as Website
         db.session.delete(newcomer)
         db.session.commit()
     assert client.put('/api/frontends/account', json={'uid': MEMBER, 'kit': 'education'}).status_code == 403
@@ -110,7 +110,7 @@ def test_a_preflight_is_not_limited(app, on):
 
 def test_the_server_rendered_features_vanish_for_a_limited_account(app, on):
     kit = login(app, MEMBER).get('/api/kit', headers={'Origin': EDU}).get_json()
-    assert kit['features'] == ['core']                                          # no kit yet: Vanilla
+    assert kit['features'] == ['core']                                          # no kit yet: Website
     give(on, MEMBER, 'education')
     assert 'assignments' in login(app, MEMBER).get('/api/kit', headers={'Origin': EDU}).get_json()['features']
 
@@ -120,7 +120,7 @@ def test_the_server_rendered_features_vanish_for_a_limited_account(app, on):
 def test_each_website_is_told_its_own_kit_and_role_names(app, on):
     answers = {origin: app.test_client().get('/api/kit', headers={'Origin': origin}) for origin in (EDU, BIZ, UNKNOWN)}
     told = {origin: r.get_json() for origin, r in answers.items()}
-    assert [told[o]['kit'] for o in (EDU, BIZ, UNKNOWN)] == ['education', 'business', 'vanilla']
+    assert [told[o]['kit'] for o in (EDU, BIZ, UNKNOWN)] == ['education', 'business', 'website']
     assert [told[o]['roles']['staff']['label'] for o in (EDU, BIZ, UNKNOWN)] == ['Teacher', 'Manager', 'Editor']
     assert told[UNKNOWN]['features'] == ['core'] and told[BIZ]['frontend'] == {'kit': 'business', 'recognized': True}
     assert told[UNKNOWN]['frontend']['recognized'] is False
@@ -135,7 +135,7 @@ def test_a_rule_raises_the_level_a_request_needs_for_that_kit_only(app, on):
     assert on('/rule', kit='education', request='GET /api/user', level='staff').status_code == 200
     assert get(login(app, MEMBER), CORE, EDU) == 403
     assert get(login(app, STAFF), CORE, EDU) == 200
-    give(on, MEMBER, 'vanilla')
+    give(on, MEMBER, 'website')
     assert get(login(app, MEMBER), CORE, BIZ) == 200                   # neither of its kits has the rule
     assert on('/rule', kit='education', request='GET /api/user', level=None).status_code == 200
 
@@ -167,8 +167,8 @@ def test_a_rule_can_never_open_something_up(app, on):
 ])
 def test_the_level_decision_only_ever_goes_up(app, monkeypatch, rule, needs, result):
     """Checked on the decision itself: many routes also check for themselves, which would hide a mistake here."""
-    rules = {('vanilla', 'GET /api/user'): rule} if rule else {}
-    monkeypatch.setattr(frontend_kits, 'limits', lambda: ['vanilla'])
+    rules = {('website', 'GET /api/user'): rule} if rule else {}
+    monkeypatch.setattr(frontend_kits, 'limits', lambda: ['website'])
     monkeypatch.setattr(frontend_kits, 'saved', lambda: (True, {}, rules))
     with app.test_request_context('/'):
         assert frontend_kits.required('GET /api/user', needs) == result
@@ -188,9 +188,9 @@ def test_an_import_restores_each_accounts_kit(app, on):
 
 
 def test_a_rule_applies_to_pages_too(app, on):
-    give(on, STAFF, 'vanilla')
+    give(on, STAFF, 'website')
     assert get(login(app, STAFF), '/users/table2') == 200
-    on('/rule', kit='vanilla', request='GET /users/table2', level='closed')
+    on('/rule', kit='website', request='GET /users/table2', level='closed')
     assert get(login(app, STAFF), '/users/table2') == 403
 
 
@@ -200,10 +200,10 @@ def test_a_rule_applies_to_pages_too(app, on):
     ('/origin', {'origin': 'https://x.example', 'kit': 'gaming'}, 'kit must be one of'),
     ('/account', {'uid': 'student', 'kit': 'gaming'}, 'kit must be one of'),
     ('/account', {'unassigned': True, 'kit': None}, 'kit must be one of'),
-    ('/rule', {'kit': 'vanilla', 'request': 'GET /api/nothing', 'level': 'staff'}, 'not a request'),
-    ('/rule', {'kit': 'vanilla', 'request': 'POST /api/authenticate', 'level': 'closed'}, 'pinned'),
-    ('/rule', {'kit': 'vanilla', 'request': 'GET /api/user', 'level': 'public'}, 'level must be one of'),
-    ('/rule', {'kit': 'vanilla'}, 'Send a JSON object'),
+    ('/rule', {'kit': 'website', 'request': 'GET /api/nothing', 'level': 'staff'}, 'not a request'),
+    ('/rule', {'kit': 'website', 'request': 'POST /api/authenticate', 'level': 'closed'}, 'pinned'),
+    ('/rule', {'kit': 'website', 'request': 'GET /api/user', 'level': 'public'}, 'level must be one of'),
+    ('/rule', {'kit': 'website'}, 'Send a JSON object'),
 ])
 def test_bad_changes_are_refused(admin, path, body, says):
     response = admin(path, **body)
@@ -262,7 +262,7 @@ def _routes(app):
     return found
 
 
-@pytest.mark.parametrize('kit', ['vanilla', 'education', 'business'])
+@pytest.mark.parametrize('kit', ['website', 'education', 'business'])
 def test_every_route_of_a_feature_is_open_to_its_kit_and_closed_to_the_others(app, admin, kit):
     """Each flavor's website, with an account of that flavor, reaches exactly the features of its kit that the backend
     has on, and every other feature's routes answer 404. Every route is called, with the same request, both ways.
@@ -296,7 +296,7 @@ def test_every_route_of_a_feature_is_open_to_its_kit_and_closed_to_the_others(ap
                 wrongly_closed += [f'{who}: {method} {address}' for who, status in answers.items() if status == 404]
     print(f'{kit}: {open_routes} switchable-feature routes open, {closed_routes} closed')
     assert wrongly_closed == [] and wrongly_open == []
-    assert closed_routes > 0 and (open_routes > 0 or kit == 'vanilla'), 'the check found nothing to compare'
+    assert closed_routes > 0 and (open_routes > 0 or kit == 'website'), 'the check found nothing to compare'
 
 
 # --- sharper edges ---------------------------------------------------------------------------------------------
@@ -322,7 +322,7 @@ def test_what_one_request_worked_out_never_leaks_into_another(app, on):
 
 
 def test_an_admin_can_still_bulk_create_accounts_when_a_rule_closes_sign_up(app, on):
-    on('/rule', kit='vanilla', request='POST /api/user', level='closed')
+    on('/rule', kit='website', request='POST /api/user', level='closed')
     assert app.test_client().post('/api/user', json={'name': 'N', 'uid': 'kit-closed', 'password': '123Qwerty!x'}).status_code == 403
     people = [{'name': 'Bulk One', 'uid': 'kit-bulk-one', 'email': 'one@example.org'}]
     answer = on.client.post('/api/users', json=people).get_json()
@@ -372,13 +372,13 @@ def test_the_preview_shows_what_a_caller_would_get_even_while_the_rules_are_off(
 def test_the_preview_of_a_script_a_stranger_an_admin_and_an_account_without_a_kit(app, admin):
     admin('/origin', origin=EDU, kit='education')
     script = preview(admin).get_json()
-    assert script['website'] == {'address': None, 'kit': 'vanilla', 'recognized': False} and script['features'] == ['core']
+    assert script['website'] == {'address': None, 'kit': 'website', 'recognized': False} and script['features'] == ['core']
     stranger = preview(admin, origin=UNKNOWN).get_json()
     assert stranger['website']['recognized'] is False and stranger['features'] == ['core']
     boss = preview(admin, origin=UNKNOWN, uid=ADMIN).get_json()
     assert boss['not_limited'] is True and boss['limited_by'] == [] and len(boss['features']) > 1
     plain = preview(admin, origin=EDU, uid=MEMBER).get_json()
-    assert plain['account']['kit'] is None and plain['limited_by'] == ['education', 'vanilla'] and plain['features'] == ['core']
+    assert plain['account']['kit'] is None and plain['limited_by'] == ['education', 'website'] and plain['features'] == ['core']
     assert 'assignments' in plain['features_lost']
 
 

@@ -35,8 +35,8 @@ def test_star_override_means_every_feature():
     assert enabled == ALL and customized
 
 
-def test_vanilla_is_core_only():
-    assert resolve('vanilla', '') == ('vanilla', False, ['core'])
+def test_website_is_core_only():
+    assert resolve('website', '') == ('website', False, ['core'])
 
 
 def test_education_preset():
@@ -60,7 +60,7 @@ def test_star_minus():
     assert 'kasm' not in enabled and len(enabled) == len(ALL) - 1 and customized
 
 
-@pytest.mark.parametrize('kit,feat', [('nope', None), (None, 'bogus'), ('vanilla', '+bogus'), (None, '-core')])
+@pytest.mark.parametrize('kit,feat', [('nope', None), (None, 'bogus'), ('website', '+bogus'), (None, '-core')])
 def test_bad_config_raises(kit, feat):
     with pytest.raises(FeatureConfigError):
         resolve(kit, feat)

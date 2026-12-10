@@ -40,7 +40,7 @@ A kit is a preset list of features with its own names for the three roles. Pick 
 
 | `KIT` | Features | Roles (admin / staff / member) and seeded uids |
 |-------|----------|-----------------------------------------------|
-| `vanilla` | Core only: accounts, login, sections, classrooms, profile pictures, data export/import, feedback, admin pages. Safe to give to students. | Admin / Editor / User: `admin`, `editor`, `user` |
+| `website` | For a free static site, such as a student portfolio, which needs no backend at all. On a backend it means core only: accounts, login, sections, classrooms, profile pictures, data export/import, feedback, admin pages. `vanilla` is its old name and still works. | Admin / Editor / User: `admin`, `editor`, `user` |
 | `education` | Core plus lessons, code runners, assignments, game engine, AI chatbot, AI grading, calendar, analytics, hall pass, social and resume. | Admin / Teacher / Student: `admin`, `teacher`, `student` |
 | `business` | Core plus AI chatbot, social, calendar, analytics and resume. | Admin / Manager / Member: `admin`, `manager`, `member` |
 | *(empty)* | Every feature, as before kits existed. `/api/kit` reports `"kit": "default"`. | Admin / Teacher / User: `admin`, `teacher`, `user` |
@@ -156,16 +156,16 @@ A browser only lets a website call this backend if the website's origin is allow
 
 ### Frontends: a kit per website
 
-One backend can serve a Vanilla, an Education and a Business website at once, each with its own limits. It is **off until an admin turns it on** on the **Frontends** page (`/frontends/`, under Web Security).
+One backend can serve an Education and a Business website at once, each with its own limits. It is **off until an admin turns it on** on the **Frontends** page (`/frontends/`, under Web Security).
 
 - **Websites:** give each website's address (its origin) a kit. The browser sends the address with every call.
 - **Accounts:** give each account a kit, one at a time or all those without one. Only admins can set it.
 - **What a request gets:** only what the backend allows **and** the website's kit allows **and** the account's kit allows. Features outside answer 404. `GET /api/kit` tells each website its own kit, features and role names.
 - **Extra limits:** per kit, raise the level a request needs, or close it. A rule never opens anything.
 - **Check a caller:** the page can show what a given website and account would get, before the rules are on.
-- **No kit means Vanilla:** an unlisted website, a script, a new sign-up and any account without a kit. Admin accounts are never limited.
+- **No kit means core only (the Website kit):** an unlisted website, a script, a new sign-up and any account without a kit. Admin accounts are never limited.
 
-Before turning it on, give your websites and existing accounts their kits, and check scripts and other servers that call the API. The backend's own pages are limited as Vanilla for everyone but admins.
+Before turning it on, give your websites and existing accounts their kits, and check scripts and other servers that call the API. The backend's own pages are limited to core only for everyone but admins.
 
 **What it protects.** A web page cannot fake its address, but a script can send any. The account's kit holds against that; what is open to anyone stays open to anyone who claims the right address. The kits **share one database**, so this limits what may be done, not which records are seen. It covers this backend only, not the Spring backend or the socket service.
 
@@ -192,7 +192,7 @@ Every feature's database tables are always created, whatever the kit, so turning
 
 ### Switching kits at runtime
 
-An admin can turn a Vanilla site into Education or Business and back, then keep customizing, with no restart or rebuild:
+An admin can turn a core-only (Website) backend into Education or Business and back, then keep customizing, with no restart or rebuild:
 
 ```bash
 curl -b jar -X PUT http://localhost:8587/api/kit/admin/kit -H 'Content-Type: application/json' -d '{"kit": "education"}'
@@ -212,10 +212,10 @@ Pages, Spring and the installer share this contract.
 | Request | Who | Returns |
 |---------|-----|---------|
 | `GET /api/kit` | anyone | `{kit, kit_name, kit_source: admin\|env\|default, customized, degraded, features: [ids], feature_details: [{id, name, category, labels, enabled}], roles: {admin\|staff\|member: {label}}, role_tiers: {admin\|staff\|member: 1..4}, custom_roles: [{name, label, tier}], signup_role}` |
-| `GET /api/kit/admin` | admin | The same, plus `base_features` (before overrides), `presets` (`{vanilla\|education\|business: {name, description, features, roles}}`), `degraded_reason`, `recent_changes` (audit log), and for each feature: `source` (`kit` \| `env` \| `admin`), `override`, `always_on`, `setup` (`summary`, `steps`, `verify`, and the settings Flask reads, each with `configured: true/false`) and `ready` (all required Flask settings configured). Setting values are never returned. |
+| `GET /api/kit/admin` | admin | The same, plus `base_features` (before overrides), `presets` (`{website\|education\|business: {name, description, features, roles}}`), `degraded_reason`, `recent_changes` (audit log), and for each feature: `source` (`kit` \| `env` \| `admin`), `override`, `always_on`, `setup` (`summary`, `steps`, `verify`, and the settings Flask reads, each with `configured: true/false`) and `ready` (all required Flask settings configured). Setting values are never returned. |
 | `PUT /api/kit/admin/features` | admin | Body `{"features": {"social": true, "kasm": false}}`. Rejects unknown ids and disabling `core` with 400. Returns the admin payload. |
 | `DELETE /api/kit/admin/features/<id>` | admin | Clears that override, so the kit decides again. Returns the admin payload. |
-| `PUT /api/kit/admin/kit` | admin | Body `{"kit": "vanilla\|education\|business"}`. Applies the preset and clears all overrides. An unknown kit gets 400. Returns the admin payload. |
+| `PUT /api/kit/admin/kit` | admin | Body `{"kit": "website\|education\|business"}`. Applies the preset and clears all overrides. An unknown kit gets 400. Returns the admin payload. |
 | `DELETE /api/kit/admin/kit` | admin | Forgets the stored kit and all overrides, returning to `KIT`/`FEATURES`. Returns the admin payload. |
 
 `customized` is true when the result differs from the preset. Anonymous callers get 401, and staff and members get 403. A change that cannot be saved gets 503. Both a login session and the JWT cookie from `/api/authenticate` work.

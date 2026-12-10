@@ -85,7 +85,7 @@ def test_education_still_requires_a_github_account(app, on_kit, github, check):
     assert github['asked'] == ['not-on-github', 'real-coder']
 
 
-@pytest.mark.parametrize('kit', ['vanilla', 'education'])
+@pytest.mark.parametrize('kit', ['website', 'education'])
 def test_check_can_be_turned_off_for_any_kit(app, on_kit, github, check, kit):
     check('false')
     on_kit(kit)

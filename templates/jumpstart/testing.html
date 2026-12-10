@@ -52,6 +52,7 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
     <tr><td><code class="file">tests/test_kit_admin.py</code></td><td>the feature-management API, setup guides that never leak secrets, role labels per kit</td></tr>
     <tr><td><code class="file">tests/test_changelog.py</code></td><td>the Changelog page shows every line of <code class="file">CHANGELOG.md</code>, and the Docker image includes the file</td></tr>
     <tr><td><code class="file">tests/test_upload_paths.py</code></td><td>no username or picture name can read, write, move or delete anything outside the uploads folder</td></tr>
+    <tr><td><code class="file">tests/test_kit_rename.py</code></td><td>vanilla is now website: the old name still works in KIT, the APIs and backups, and the upgrade renames it where it is stored</td></tr>
     <tr><td><code class="file">tests/test_frontend_kits.py</code></td><td>per-frontend kits: who is limited to what, that rules only take away, claiming another website, and failing closed</td></tr>
     <tr><td><code class="file">tests/test_upgrade.py</code></td><td>upgrading a database without losing it, refusals, backups, a migration that fails partway, and that the migrations match the models</td></tr>
     <tr><td><code class="file">tests/test_kit_signup.py</code></td><td>signing up on each kit: any plain user ID on Business, a GitHub account elsewhere, the SIGNUP_GITHUB_CHECK switch</td></tr>

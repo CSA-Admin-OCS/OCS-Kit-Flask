@@ -135,7 +135,7 @@ curl -b jar {{ api_base }}/api/classrooms/1/students                 # list them
         and the answer says so (a 409) instead of pretending it worked. Delete or reassign those first.</p>
         {% endcall %}
         {% call qa("How do I turn features on or off, or switch kits?") %}
-        <p>A kit is a preset list of features: <b>vanilla</b> (accounts only), <b>education</b> and <b>business</b>.
+        <p>A kit is a preset list of features: <b>website</b> (core only: a static site needs no backend), <b>education</b> and <b>business</b>.
         <code>GET /api/kit</code> shows what is on. An admin changes it with no restart:</p>
 <pre class="bg-dark text-light rounded p-3"><code>curl -b jar -X PUT {{ api_base }}/api/kit/admin/features -H 'Content-Type: application/json' \
   -d '{"features": {"social": false}}'
@@ -210,7 +210,7 @@ curl -b jar -X PUT {{ api_base }}/api/kit/admin/kit -H 'Content-Type: applicatio
         give your accounts their kits, then turn the rules on. Until then nothing is limited. <b>Check a caller</b> on the same page shows what a website and an
         account would get before you do.</p>
         <p class="mb-0">A request gets only what the backend, the website's kit and the account's kit all allow. A website or account without a kit is limited as
-        Vanilla, and admins are never limited.</p>
+        core only, and admins are never limited.</p>
         {% endcall %}
         {% call qa("Who changed a setting, and when?") %}
         <p class="mb-0">The Permissions, CORS and Roles pages each end with <b>Recent changes</b>, a log of who changed what. Feature changes are in

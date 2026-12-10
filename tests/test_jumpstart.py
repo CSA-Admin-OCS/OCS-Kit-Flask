@@ -24,6 +24,16 @@ def _registry():
 SLUGS = [c['slug'] for c in _registry()['chapters']]
 
 
+def _exists(name):
+    """A file the guide names is in the repository. Two kinds are made when the backend is set up or run, so a fresh
+    clone (CI) does not have them: .env, copied from .env.example, and the data under instance/."""
+    if name == '.env':
+        name = '.env.example'
+    if name.startswith('instance/'):
+        return True
+    return os.path.exists(os.path.join(ROOT, name))
+
+
 def _source(slug):
     with open(os.path.join(FOLDER, f'{slug}.html'), encoding='utf-8') as fh:
         return fh.read()
@@ -105,7 +115,7 @@ def test_every_file_a_chapter_names_exists():
     missing = []
     for slug, source in _all_sources().items():
         for name in _marked(source, 'file'):
-            if not os.path.exists(os.path.join(ROOT, name)):
+            if not _exists(name):
                 missing.append(f'{slug}: {name}')
     assert missing == []
 
@@ -174,7 +184,7 @@ def test_everything_the_plan_says_to_type_or_open_is_real(app):
             elif re.fullmatch(r'[A-Z][A-Z0-9_]+', text):
                 ok = text in _settings_the_system_knows()
             else:
-                ok = os.path.exists(os.path.join(ROOT, text))
+                ok = _exists(text)
             if not ok:
                 wrong.append(f"day {day['day']}: {text}")
     assert wrong == []
@@ -353,7 +363,7 @@ def test_what_interactive_mode_teaches_as_right_names_real_things(app):
             elif re.fullmatch(r'[A-Z][A-Z0-9_]+', text):
                 ok = text in _settings_the_system_knows()
             elif re.fullmatch(r'[\w./-]+', text) and text != '.env':      # a file or folder (.env is the installer's own)
-                ok = os.path.exists(os.path.join(ROOT, text)) or text.endswith('/')
+                ok = _exists(text) or text.endswith('/')
             else:
                 ok = True                                                   # a snippet, such as credentials: "include"
             if not ok:

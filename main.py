@@ -55,6 +55,9 @@ with app.app_context():
         except Exception as e:  # another worker may have created it a moment ago
             print(f"{_model.__tablename__}: {e}")
     print(f"** Kit: {features.kit_name()} | features: {', '.join(features.enabled_features())}")
+    old_kit = (os.environ.get('KIT') or '').strip().lower()
+    if old_kit in features.KIT_RENAMES:
+        app.logger.warning(f'KIT={old_kit} is the old name of {features.KIT_RENAMES[old_kit]}: it still works, but change .env')
     # Startup hooks of enabled features (e.g. the jokes file for 'examples')
     features.run_hooks('startup')
     # A database from an older release still starts, but say so: Docker upgrades it before this, a local run does not

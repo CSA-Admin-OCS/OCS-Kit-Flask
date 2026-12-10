@@ -14,7 +14,7 @@ import pytest
 import features
 from conftest import ADMIN, MEMBER, PASSWORD, ROOT, STAFF, login
 
-KITS = ['vanilla', 'education', 'business']
+KITS = ['website', 'education', 'business']
 URL = '/api/kit/admin/kit'
 CATALOG = features.load_catalog()
 
@@ -77,22 +77,22 @@ def test_anonymous_gets_401(app, method, body):
 @pytest.mark.parametrize('uid', [STAFF, MEMBER])
 def test_staff_and_member_get_403_and_change_nothing(app, uid):
     admin = login(app, ADMIN)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     client = login(app, uid)
     assert client.put(URL, json={'kit': 'business'}).status_code == 403
     assert client.delete(URL).status_code == 403
-    assert _public(app)['kit'] == 'vanilla'
+    assert _public(app)['kit'] == 'website'
 
 
 def test_admin_allowed_with_session_and_jwt(app):
     assert login(app, ADMIN).put(URL, json={'kit': 'business'}).status_code == 200
-    assert _jwt_client(app, ADMIN).put(URL, json={'kit': 'vanilla'}).status_code == 200
-    assert _public(app)['kit'] == 'vanilla'
+    assert _jwt_client(app, ADMIN).put(URL, json={'kit': 'website'}).status_code == 200
+    assert _public(app)['kit'] == 'website'
     assert login(app, ADMIN).delete(URL).status_code == 200
 
 
 @pytest.mark.parametrize('body', [{'kit': 'nope'}, {'kit': 'Education'}, {'kit': 'default'}, {'kit': 'custom'},
-                                  {'kit': ''}, {'kit': None}, {'kit': 1}, {'kit': ['vanilla']}, {}, ['vanilla']])
+                                  {'kit': ''}, {'kit': None}, {'kit': 1}, {'kit': ['website']}, {}, ['website']])
 def test_unknown_kit_is_400_and_changes_nothing(app, body):
     admin = login(app, ADMIN)
     _override(admin, {'resume': False})
@@ -120,7 +120,7 @@ def test_preset_is_applied_exactly(app, kit):
 
 
 def test_exact_lists_of_the_catalog():
-    assert _preset('vanilla') == {'core'}
+    assert _preset('website') == {'core'}
     assert _preset('business') == {'core', 'ai-chatbot', 'social', 'calendar', 'analytics', 'resume'}
     assert _preset('education') == {'core', 'lessons', 'code-runner', 'assignments', 'game-engine', 'ai-chatbot',
                                     'ai-grading', 'calendar', 'analytics', 'hallpass', 'social', 'resume'}
@@ -139,7 +139,7 @@ def test_shared_blueprint_stays_on_through_the_feature_in_the_preset(app):
     admin = login(app, ADMIN)
     _switch(admin, 'business')  # ai-chatbot on, ai-grading off
     assert admin.get('/api/gemini/health').status_code == 200
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     assert admin.get('/api/gemini/health').status_code == 404
 
 
@@ -177,8 +177,8 @@ def test_switch_clears_every_override(app):
     from model.feature_override import FeatureOverride
     admin = login(app, ADMIN)
     _override(admin, {'kasm': False, 'hallpass': True, 'resume': False})
-    info = _switch(admin, 'vanilla')
-    assert set(info['features']) == _preset('vanilla') and info['customized'] is False
+    info = _switch(admin, 'website')
+    assert set(info['features']) == _preset('website') and info['customized'] is False
     assert all(d['override'] is None for d in info['feature_details'])
     with app.app_context():
         assert FeatureOverride.query.count() == 0
@@ -222,7 +222,7 @@ def test_override_that_agrees_with_the_preset_is_not_customized(app):
 
 def test_core_stays_on_under_a_stored_kit(app):
     admin = login(app, ADMIN)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     assert admin.put('/api/kit/admin/features', json={'features': {'core': False}}).status_code == 400
     assert 'core' in _public(app)['features']
 
@@ -232,7 +232,7 @@ def test_core_stays_on_under_a_stored_kit(app):
 def test_delete_returns_to_env(app):
     admin = login(app, ADMIN)
     env_before = _public(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _override(admin, {'analytics': True})
     info = admin.delete(URL).get_json()
     assert info['kit'] == 'education' and info['kit_source'] == 'env' and info['customized'] is True
@@ -253,7 +253,7 @@ def test_delete_with_nothing_stored_clears_overrides(app):
 def test_stored_kit_ignores_env_kit_and_features(app, monkeypatch):
     admin = login(app, ADMIN)
     _switch(admin, 'business')
-    _env(monkeypatch, 'vanilla', '+kasm,-resume')
+    _env(monkeypatch, 'website', '+kasm,-resume')
     info = admin.get('/api/kit/admin').get_json()
     assert info['kit'] == 'business' and set(info['features']) == _preset('business')
     assert info['customized'] is False and info['roles']['staff'] == {'label': 'Manager'}
@@ -263,8 +263,8 @@ def test_stored_kit_ignores_env_kit_and_features(app, monkeypatch):
 def test_stored_kit_ignores_an_explicit_features_list(app, monkeypatch):
     _env(monkeypatch, '', 'calendar')
     assert _public(app)['kit'] == 'custom'
-    info = _switch(login(app, ADMIN), 'vanilla')
-    assert info['kit'] == 'vanilla' and set(info['features']) == _preset('vanilla')
+    info = _switch(login(app, ADMIN), 'website')
+    assert info['kit'] == 'website' and set(info['features']) == _preset('website')
 
 
 def test_without_a_stored_kit_env_then_overrides_decide(app, monkeypatch):
@@ -281,7 +281,7 @@ def test_without_a_stored_kit_env_then_overrides_decide(app, monkeypatch):
 
 @pytest.mark.parametrize('kit,feature_list,expected_kit,source,customized', [
     ('', '', 'default', 'default', False),
-    ('vanilla', '', 'vanilla', 'env', False),
+    ('website', '', 'website', 'env', False),
     ('', '+kasm', 'default', 'env', False),  # every feature is already on
     ('', '-kasm', 'default', 'env', True),
     ('', 'calendar', 'custom', 'env', False),
@@ -355,7 +355,7 @@ def test_signup_role_is_read_from_the_active_kit(app, monkeypatch):
     assert info['signup_role'] == 'staff'
     r = login(app, None).post('/api/user', json={'name': 'New Person', 'uid': 'signup-staff', 'password': PASSWORD})
     assert r.get_json()['role'] == 'Teacher' and r.get_json()['role_label'] == 'Manager'
-    assert _switch(login(app, ADMIN), 'vanilla')['signup_role'] == 'member'
+    assert _switch(login(app, ADMIN), 'website')['signup_role'] == 'member'
 
 
 # --- seeding ----------------------------------------------------------------------------------
@@ -380,12 +380,12 @@ def _persona_count(app):
 def test_switch_seeds_a_newly_enabled_feature_with_empty_tables_once(app):
     admin = login(app, ADMIN)
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     assert _persona_count(app) == 0  # social is off: nothing is seeded
     _switch(admin, 'business')
     seeded = _persona_count(app)
     assert seeded > 0
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _switch(admin, 'education')
     assert _persona_count(app) == seeded
 
@@ -395,7 +395,7 @@ def test_switch_does_not_seed_when_the_tables_have_data(app):
     from model.persona import Persona
     admin = login(app, ADMIN)
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     with app.app_context():
         db.session.add(Persona(_alias='mine', _category='student', _bio_map={'title': 'Mine'}, _empathy_map={}))
         db.session.commit()
@@ -414,7 +414,7 @@ def test_a_feature_that_stays_on_is_not_seeded_again(app):
 def test_delete_seeds_what_the_environment_newly_enables(app, monkeypatch):
     admin = login(app, ADMIN)
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _env(monkeypatch, 'business', '')
     admin.delete(URL)
     assert _persona_count(app) > 0
@@ -424,7 +424,7 @@ def test_seeding_does_not_change_existing_accounts(app):
     from model.user import User
     admin = login(app, ADMIN)
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     with app.app_context():
         before = {u.uid: (u.id, u.role, u._password) for u in User.query.all()}
     _switch(admin, 'business')
@@ -442,7 +442,7 @@ def _users(app):
 def test_no_runtime_path_creates_or_changes_accounts(app):
     admin = login(app, ADMIN)
     _empty_social_tables(app)  # so that every seed function really runs below
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     before = _users(app)
 
     for fid in features.feature_ids():  # per-feature toggle, one at a time
@@ -455,11 +455,11 @@ def test_no_runtime_path_creates_or_changes_accounts(app):
     assert _users(app) == before
 
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _switch(admin, 'education')
     assert _persona_count(app) > 0
     _empty_social_tables(app)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _switch(admin, 'business')
     assert admin.delete(URL).status_code == 200
     assert _users(app) == before
@@ -483,7 +483,7 @@ def test_seed_data_creates_accounts_only_when_asked_and_only_on_an_empty_databas
 def test_failing_seed_does_not_hide_a_committed_switch(app, monkeypatch):
     from model import feature_override
     admin = login(app, ADMIN)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
 
     def boom(fid):
         raise RuntimeError('seed exploded')
@@ -515,8 +515,8 @@ def test_round_trip_preserves_data_accounts_and_sessions(app):
         with app.app_context():
             return {u.uid: (u.id, u.role) for u in User.query.all()}
 
-    # vanilla, plus social as an override
-    assert set(_switch(admin, 'vanilla')['features']) == {'core'}
+    # website, plus social as an override
+    assert set(_switch(admin, 'website')['features']) == {'core'}
     assert _posts(member)[0] == 404
     _override(admin, {'social': True})
     seen = accounts()
@@ -535,8 +535,8 @@ def test_round_trip_preserves_data_accounts_and_sessions(app):
     assert post in _posts(member)[1]
     assert member.get('/api/study').status_code == 404
 
-    # vanilla: both gated, nothing removed
-    _switch(admin, 'vanilla')
+    # website: both gated, nothing removed
+    _switch(admin, 'website')
     assert _posts(member)[0] == 404 and member.get('/api/study').status_code == 404
     assert counts() == (1, 1)
 
@@ -557,8 +557,8 @@ def test_round_trip_preserves_data_accounts_and_sessions(app):
 def test_switch_applies_on_the_next_request_of_existing_clients(app):
     admin, anon = login(app, ADMIN), login(app, None)
     resolved = features._state()
-    _switch(admin, 'vanilla')
-    assert anon.get('/api/kit').get_json()['kit'] == 'vanilla'
+    _switch(admin, 'website')
+    assert anon.get('/api/kit').get_json()['kit'] == 'website'
     assert anon.get('/api/jokes').status_code == 404
     _override(admin, {'examples': True})
     assert anon.get('/api/jokes').status_code == 200
@@ -571,7 +571,7 @@ def test_navbar_links_follow_the_kit(app):
     admin = login(app, ADMIN)
     _switch(admin, 'business')
     assert 'Personas' in admin.get('/users/table2').get_data(as_text=True)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     assert 'Personas' not in admin.get('/users/table2').get_data(as_text=True)
 
 
@@ -659,7 +659,7 @@ def test_admin_payload_explains_without_leaking_the_error(app, broken_state):
 def test_writes_are_refused_while_degraded(app, broken_state, method, url, body):
     from model.feature_override import FeatureOverride, KitSetting
     admin = login(app, ADMIN)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     _override(admin, {'examples': True})
     broken_state.on = True
     r = admin.open(url, method=method, json=body)
@@ -667,7 +667,7 @@ def test_writes_are_refused_while_degraded(app, broken_state, method, url, body)
     assert 'secret-db-host' not in r.get_data(as_text=True)
     broken_state.on = False
     with app.app_context():
-        assert KitSetting.query.one().kit == 'vanilla'
+        assert KitSetting.query.one().kit == 'website'
         assert FeatureOverride.query.filter_by(feature_id='examples').one().enabled is True
 
 
@@ -679,7 +679,7 @@ def test_bad_requests_stay_400_while_degraded(app, broken_state):
 
 def test_failing_write_is_an_error_and_keeps_the_old_state(app, broken_state):
     admin = login(app, ADMIN)
-    _switch(admin, 'vanilla')
+    _switch(admin, 'website')
     broken_state.verbs = ('INSERT', 'UPDATE', 'DELETE')  # reads work, so not degraded
     broken_state.on = True
     try:
@@ -688,7 +688,7 @@ def test_failing_write_is_an_error_and_keeps_the_old_state(app, broken_state):
     finally:
         broken_state.on = False
         broken_state.verbs = ('SELECT', 'INSERT', 'UPDATE', 'DELETE')
-    assert _public(app)['kit'] == 'vanilla' and _public(app)['degraded'] is False
+    assert _public(app)['kit'] == 'website' and _public(app)['degraded'] is False
 
 
 def test_recovery_restores_the_stored_state_on_the_next_check(app, broken_state):
@@ -788,8 +788,8 @@ def _run(tmp_path, kit, script):
 
 
 def test_kit_survives_a_restart_and_upgrades_an_older_database(app, tmp_path):
-    # An existing vanilla site from before this table existed
-    _run(tmp_path, 'vanilla', """
+    # An existing website site from before this table existed
+    _run(tmp_path, 'website', """
         from model.feature_override import KitSetting
         with app.app_context():
             db.create_all()
@@ -798,12 +798,12 @@ def test_kit_survives_a_restart_and_upgrades_an_older_database(app, tmp_path):
         print('{}')
     """)
     # Next boot: the table is created, and an admin applies a kit
-    applied = _run(tmp_path, 'vanilla', """
+    applied = _run(tmp_path, 'website', """
         print(json.dumps(admin().put('/api/kit/admin/kit', json={'kit': 'business'}).get_json()['kit_source']))
     """)
     assert applied == 'admin'
     # A later boot, with a different KIT in the environment: the stored kit still wins, and
-    # the account seeded as 'editor' under vanilla is staff, labelled for business
+    # the account seeded as 'editor' under website is staff, labelled for business
     state = _run(tmp_path, 'education', """
         c = app.test_client()
         assert c.post('/login', data={'username': 'editor', 'password': '%s'}).status_code == 302

@@ -7,6 +7,7 @@ Used by db_migrate and db_restore scripts for database migration.
 from flask import Blueprint, request, jsonify, g
 from flask_restful import Api, Resource
 from api.authorize import token_required
+import features
 import frontend_kits
 from __init__ import db
 
@@ -429,8 +430,8 @@ class ImportAllData(Resource):
                     game_profile=user_data.get('game_profile') or user_data.get('gameProfile')
                 )
 
-                if user_data.get('kit') in frontend_kits.kits():
-                    user.kit = user_data['kit']
+                if features.kit_id(user_data.get('kit')) in frontend_kits.kits():
+                    user.kit = features.kit_id(user_data['kit'])
 
                 # Set email via property (not a constructor param)
                 if user_data.get('email'):

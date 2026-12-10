@@ -189,7 +189,7 @@ def test_admin_payload_reports_configured_but_never_values(app):
 # --- roles per kit ----------------------------------------------------------------------------
 
 @pytest.mark.parametrize('kit,staff,member,staff_uid,member_uid', [
-    ('vanilla', 'Editor', 'User', 'editor', 'user'),
+    ('website', 'Editor', 'User', 'editor', 'user'),
     ('education', 'Teacher', 'Student', 'teacher', 'student'),
     ('business', 'Manager', 'Member', 'manager', 'member'),
     ('', 'Teacher', 'User', 'teacher', 'user'),
