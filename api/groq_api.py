@@ -113,7 +113,7 @@ class GroqAPI:
 
             api_key = get_groq_api_key()
             if not api_key:
-                return {'message': 'GROQ_API_KEY not configured. Add it to .env file.'}, 500
+                return {'message': 'GROQ_API_KEY not configured. Add it to .env file.'}, 503
 
             try:
                 response = requests.post(
@@ -148,7 +148,7 @@ class GroqAPI:
                     return {
                         'success': False,
                         'error': 'GROQ_API_KEY not configured. Add it to .env file.'
-                    }, 500
+                    }, 503
 
                 data = request.get_json() or {}
                 messages = data.get('messages', [])
@@ -213,7 +213,7 @@ class GroqAPI:
             try:
                 api_key = get_groq_api_key()
                 if not api_key:
-                    return {'success': False, 'error': 'GROQ_API_KEY not configured'}, 500
+                    return {'success': False, 'error': 'GROQ_API_KEY not configured'}, 503
 
                 data = request.get_json() or {}
                 text = data.get('text', '')
