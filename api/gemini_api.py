@@ -72,6 +72,12 @@ MAX_SUMMARY_ITEM_CHARS = 3000
 GITHUB_ISSUE_URL_RE = re.compile(r'^https?://github\.com/([^/]+)/([^/]+)/(issues|pull)/(\d+)')
 GOOGLE_DOC_URL_RE = re.compile(r'^https?://docs\.google\.com/document/d/([a-zA-Z0-9_-]+)')
 
+def gemini_headers(api_key):
+    """Request headers for Gemini. The key goes in a header, never in the URL, so it stays
+    out of logs, error messages and responses."""
+    return {'Content-Type': 'application/json', 'x-goog-api-key': api_key}
+
+
 # =============================================================================
 # AUTH DECORATORS
 # =============================================================================
@@ -121,18 +127,18 @@ def _call_gemini(payload):
     server = app.config.get('GEMINI_SERVER')
 
     if not api_key:
-        return {'message': 'Gemini API key not configured'}, 500
+        return {'message': 'Gemini API key not configured'}, 503
 
     if not server:
-        return {'message': 'Gemini server not configured'}, 500
+        return {'message': 'Gemini server not configured'}, 503
 
-    endpoint = f"{server}?key={api_key}"
+    endpoint = server
 
     try:
         for attempt in range(1, MAX_GEMINI_RETRIES + 1):
             response = requests.post(
                 endpoint,
-                headers={'Content-Type': 'application/json'},
+                headers=gemini_headers(api_key),
                 json=payload,
                 timeout=90
             )
@@ -499,13 +505,13 @@ class GeminiAPI:
             server = app.config.get('GEMINI_SERVER')
 
             if not api_key:
-                return {'message': 'Gemini API key not configured'}, 500
+                return {'message': 'Gemini API key not configured'}, 503
 
             if not server:
-                return {'message': 'Gemini server not configured'}, 500
+                return {'message': 'Gemini server not configured'}, 503
 
             # Build the endpoint URL
-            endpoint = f"{server}?key={api_key}"
+            endpoint = server
 
             # Default prompt for citation analysis, can be overridden
             default_prompt = "Please look at this text for correct academic citations, and recommend APA references for each area of concern"
@@ -529,7 +535,7 @@ class GeminiAPI:
 
                 response = requests.post(
                     endpoint,
-                    headers={'Content-Type': 'application/json'},
+                    headers=gemini_headers(api_key),
                     json=payload,
                     timeout=90
                 )
@@ -615,7 +621,7 @@ class GeminiAPI:
 
             if api_key and server:
                 try:
-                    test_endpoint = f"{server}?key={api_key}"
+                    test_endpoint = server
                     test_payload = {
                         "contents": [{
                             "parts": [{"text": "Hello"}]
@@ -624,7 +630,7 @@ class GeminiAPI:
 
                     response = requests.post(
                         test_endpoint,
-                        headers={'Content-Type': 'application/json'},
+                        headers=gemini_headers(api_key),
                         json=test_payload,
                         timeout=10
                     )
@@ -792,9 +798,9 @@ class GeminiAPI:
 
             if not api_key or not server:
                 debug_info['error'] = 'Missing API configuration'
-                return debug_info, 500
+                return debug_info, 503
 
-            endpoint = f"{server}?key={api_key}"
+            endpoint = server
             debug_info['endpoint'] = endpoint
 
             test_payload = {
@@ -806,7 +812,7 @@ class GeminiAPI:
             try:
                 response = requests.post(
                     endpoint,
-                    headers={'Content-Type': 'application/json'},
+                    headers=gemini_headers(api_key),
                     json=test_payload,
                     timeout=30
                 )

@@ -39,6 +39,7 @@ python -m pytest tests -k "tier" -q          # tests whose name contains "tier"{
 <table>
     <tr><th>File</th><th>Covers</th></tr>
     <tr><td><code class="file">tests/test_admin_pages.py</code></td><td>the server-rendered admin pages: who may open which, and the organization name in the navbar</td></tr>
+    <tr><td><code class="file">tests/test_ai_keys.py</code></td><td>AI keys travel only in a request header, never in a URL or a response, and a missing key answers 503</td></tr>
     <tr><td><code class="file">tests/test_brand.py</code></td><td>the site's brand: anyone reads it, only admins change it, only the fields sent change, addresses checked</td></tr>
     <tr><td><code class="file">tests/test_business_delete_user.py</code></td><td>deleting someone who has a resume, calendar events and usage rows: foreign keys enforced</td></tr>
     <tr><td><code class="file">tests/test_calendar.py</code></td><td>the shared calendar: ranges, who may change an event, date and length checks</td></tr>
